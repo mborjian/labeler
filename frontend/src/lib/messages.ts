@@ -1,7 +1,6 @@
 export const en = {
   "app.name": "Labeler",
   "app.tagline": "Data labeling system",
-  "app.mark": "L",
 
   "nav.dashboard": "Dashboard",
   "nav.newProject": "New project",
@@ -343,7 +342,6 @@ export type MessageKey = keyof typeof en;
 export const fa: Record<MessageKey, string> = {
   "app.name": "لیبلر",
   "app.tagline": "سامانهٔ برچسب‌زنی داده",
-  "app.mark": "ب",
 
   "nav.dashboard": "داشبورد",
   "nav.newProject": "پروژهٔ تازه",

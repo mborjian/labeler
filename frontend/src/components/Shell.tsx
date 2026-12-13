@@ -37,8 +37,17 @@ export function Brand({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
   return (
     <Link href="/dashboard" className="flex items-center gap-3">
-      <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-bl from-brand-600 to-brand-500 text-lg font-black text-white shadow-lg shadow-brand-500/30">
-        {t("app.mark")}
+      <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-bl from-brand-600 to-brand-500 text-white shadow-lg shadow-brand-500/30">
+        <svg viewBox="0 0 24 24" className="size-6" aria-hidden="true">
+          <path
+            d="M5 12.6 9.3 16.9 18.8 7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </span>
       {!compact ? (
         <span>
