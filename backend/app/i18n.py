@@ -25,6 +25,11 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "en": "This username already exists.",
     },
     "users.notFound": {"fa": "کاربر پیدا نشد.", "en": "User not found."},
+    "profile.nameRequired": {"fa": "نام نمایشی لازم است.", "en": "A display name is required."},
+    "profile.wrongPassword": {
+        "fa": "گذرواژهٔ کنونی درست نیست.",
+        "en": "The current password is incorrect.",
+    },
     "project.nameRequired": {"fa": "نام پروژه لازم است.", "en": "A project name is required."},
     "project.labelRequired": {"fa": "دست‌کم یک برچسب تعریف کنید.", "en": "Define at least one label."},
     "project.notFound": {"fa": "پروژه پیدا نشد.", "en": "Project not found."},
