@@ -12,6 +12,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..i18n import t
 from ..models import Annotation, Item, Label, Project, User
 from ..security import require_admin
 from .projects import normalize_text
@@ -94,7 +95,7 @@ def preview(project_id: int, only_complete: bool = True, drop_disagreements: boo
     """Return the export row counts before download."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     rows, dropped = filtered(build_rows(db, project_id), only_complete,
                              drop_disagreements, dedupe)
     info = {}
@@ -112,7 +113,7 @@ def download(project_id: int, format: str = "jsonl", only_complete: bool = True,
     """Return the export file as JSONL or CSV."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     rows, _ = filtered(build_rows(db, project_id), only_complete,
                        drop_disagreements, dedupe)
     if balance:

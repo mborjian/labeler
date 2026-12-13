@@ -2,10 +2,11 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .db import init_db
+from .i18n import locale_from_header, reset_locale, set_locale
 from .routers import auth, export, phases, projects, users, work
 
 
@@ -28,6 +29,16 @@ app.add_middleware(
 
 for module in (auth, users, projects, phases, work, export):
     app.include_router(module.router)
+
+
+@app.middleware("http")
+async def locale_middleware(request: Request, call_next):
+    """Bind the request language for the messages of this response."""
+    token = set_locale(locale_from_header(request.headers.get("accept-language")))
+    try:
+        return await call_next(request)
+    finally:
+        reset_locale(token)
 
 
 @app.get("/api/health")

@@ -10,6 +10,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..i18n import t
 from ..kappa import interpret, next_phase_advice, raw_agreement, select_kappa
 from ..models import (Annotation, Assignment, Guideline, Item, Phase,
                       PhaseAnnotator, Project, ProjectMember, User)
@@ -74,7 +75,7 @@ def list_phases(project_id: int, user: User = Depends(current_user),
     """Return the phases of a project with progress."""
     phases = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx).all()
     if user.role != "admin" and not db.get(ProjectMember, (project_id, user.id)):
-        raise HTTPException(403, "عضو این پروژه نیستید.")
+        raise HTTPException(403, t("project.notMember"))
     return [phase_with_advice(db, phase) for phase in phases]
 
 
@@ -84,22 +85,22 @@ def create_phase(project_id: int, body: PhaseIn, admin: User = Depends(require_a
     """Create a phase and assign its items to annotators."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     if body.mode not in ("overlap", "single"):
-        raise HTTPException(400, "نوع فاز نامعتبر است.")
+        raise HTTPException(400, t("phase.invalidMode"))
     member_ids = [row.user_id for row in db.query(ProjectMember).filter(
         ProjectMember.project_id == project_id).all()]
     annotator_ids = [user_id for user_id in body.annotator_ids if user_id in member_ids]
     need = 2 if body.mode == "overlap" else 1
     if len(annotator_ids) < need:
-        raise HTTPException(400, "برای این فاز دست‌کم %d برچسب‌زن لازم است." % need)
+        raise HTTPException(400, t("phase.annotatorsRequired", count=need))
     total = item_total(db, project_id)
     if total == 0:
-        raise HTTPException(400, "پروژه آیتمی ندارد؛ نخست دیتاست را بارگذاری کنید.")
+        raise HTTPException(400, t("phase.noItems"))
     wanted = max(1, round(total * max(0.0, min(body.percent, 100.0)) / 100))
     items = pick_fresh_items(db, project_id, wanted)
     if not items:
-        raise HTTPException(400, "آیتم بدون برچسب برای این فاز نمانده است.")
+        raise HTTPException(400, t("phase.noFreshItems"))
     idx = (db.query(func.max(Phase.idx)).filter(Phase.project_id == project_id).scalar() or 0) + 1
     phase = Phase(project_id=project_id, idx=idx, mode=body.mode, percent=body.percent,
                   guideline_version=latest_guideline_version(db, project_id))
@@ -120,9 +121,9 @@ def get_phase(phase_id: int, user: User = Depends(current_user), db: Session = D
     """Return one phase."""
     phase = db.get(Phase, phase_id)
     if not phase:
-        raise HTTPException(404, "فاز پیدا نشد.")
+        raise HTTPException(404, t("phase.notFound"))
     if user.role != "admin" and not any(row.user_id == user.id for row in phase.annotators):
-        raise HTTPException(403, "این فاز به شما اختصاص ندارد.")
+        raise HTTPException(403, t("phase.notYours"))
     return phase_with_advice(db, phase)
 
 
@@ -132,9 +133,9 @@ def close_phase(phase_id: int, admin: User = Depends(require_admin),
     """Close the phase, compute kappa and store the advice."""
     phase = db.get(Phase, phase_id)
     if not phase:
-        raise HTTPException(404, "فاز پیدا نشد.")
+        raise HTTPException(404, t("phase.notFound"))
     if phase.status == "closed":
-        raise HTTPException(409, "این فاز پیش‌تر بسته شده است.")
+        raise HTTPException(409, t("phase.alreadyClosed"))
     rows = db.query(Annotation).filter(Annotation.phase_id == phase.id).all()
     grouped = defaultdict(list)
     for row in rows:
@@ -167,10 +168,10 @@ def delete_phase(phase_id: int, admin: User = Depends(require_admin),
     """Delete a phase that has no annotations."""
     phase = db.get(Phase, phase_id)
     if not phase:
-        raise HTTPException(404, "فاز پیدا نشد.")
+        raise HTTPException(404, t("phase.notFound"))
     used = db.query(func.count(Annotation.id)).filter(Annotation.phase_id == phase_id).scalar() or 0
     if used:
-        raise HTTPException(409, "این فاز داوری دارد و حذف نمی‌شود.")
+        raise HTTPException(409, t("phase.hasAnnotations"))
     db.query(Assignment).filter(Assignment.phase_id == phase_id).delete()
     db.delete(phase)
     db.commit()

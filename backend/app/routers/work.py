@@ -8,6 +8,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..i18n import t
 from ..models import (Annotation, Assignment, Item, Label, Phase,
                       PhaseAnnotator, Project, ProjectMember, User)
 from ..security import current_user
@@ -57,9 +58,9 @@ def next_assignment(phase_id: int, user: User = Depends(current_user),
     """Return the next queued item for the user, or the end state."""
     phase = db.get(Phase, phase_id)
     if not phase:
-        raise HTTPException(404, "فاز پیدا نشد.")
+        raise HTTPException(404, t("phase.notFound"))
     if not any(row.user_id == user.id for row in phase.annotators):
-        raise HTTPException(403, "این فاز به شما اختصاص ندارد.")
+        raise HTTPException(403, t("phase.notYours"))
     project = db.get(Project, phase.project_id)
     progress = progress_of(db, phase_id, user.id)
     base = {"phase_id": phase.id, "phase_idx": phase.idx, "phase_status": phase.status,
@@ -69,12 +70,12 @@ def next_assignment(phase_id: int, user: User = Depends(current_user),
                        for label in sorted(project.labels, key=lambda row: row.sort_order)],
             "blind": project.blind_mode, "guideline_version": phase.guideline_version}
     if phase.status != "open":
-        return {**base, "done": True, "reason": "این فاز بسته شده است."}
+        return {**base, "done": True, "reason": t("phase.closed")}
     assignment = db.query(Assignment).filter(
         Assignment.phase_id == phase_id, Assignment.user_id == user.id,
         Assignment.status == "pending").order_by(Assignment.id).first()
     if not assignment:
-        return {**base, "done": True, "reason": "کار این فاز تمام شده است."}
+        return {**base, "done": True, "reason": t("assignment.finished")}
     item = db.get(Item, assignment.item_id)
     item_payload = {"id": item.id, "text": item.text, "lead": "" if project.blind_mode else item.lead,
                     "source": "" if project.blind_mode else item.source,
@@ -89,14 +90,14 @@ def submit_annotation(body: AnnotationIn, user: User = Depends(current_user),
     """Record or replace the user's label for one item."""
     assignment = db.get(Assignment, body.assignment_id)
     if not assignment or assignment.user_id != user.id:
-        raise HTTPException(404, "کار اختصاص یافته پیدا نشد.")
+        raise HTTPException(404, t("assignment.notFound"))
     phase = db.get(Phase, assignment.phase_id)
     if phase.status != "open":
-        raise HTTPException(409, "این فاز بسته شده است.")
+        raise HTTPException(409, t("phase.closed"))
     project = db.get(Project, phase.project_id)
     label = db.get(Label, body.label_id)
     if not label or label.project_id != project.id:
-        raise HTTPException(400, "برچسب معتبر نیست.")
+        raise HTTPException(400, t("label.invalid"))
     existing = db.query(Annotation).filter(
         Annotation.phase_id == phase.id, Annotation.item_id == assignment.item_id,
         Annotation.user_id == user.id).first()
@@ -121,10 +122,10 @@ def undo_annotation(assignment_id: int, user: User = Depends(current_user),
     """Drop the user's label and put the item back in the queue."""
     assignment = db.get(Assignment, assignment_id)
     if not assignment or assignment.user_id != user.id:
-        raise HTTPException(404, "کار اختصاص یافته پیدا نشد.")
+        raise HTTPException(404, t("assignment.notFound"))
     phase = db.get(Phase, assignment.phase_id)
     if phase.status != "open":
-        raise HTTPException(409, "این فاز بسته شده است.")
+        raise HTTPException(409, t("phase.closed"))
     db.query(Annotation).filter(
         Annotation.phase_id == phase.id, Annotation.item_id == assignment.item_id,
         Annotation.user_id == user.id).delete()

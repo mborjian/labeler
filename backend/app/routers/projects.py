@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..i18n import t
 from ..models import (Annotation, Guideline, Item, Label, Phase, Project,
                       ProjectMember, User)
 from ..security import current_user, require_admin
@@ -153,9 +154,9 @@ def create_project(body: ProjectIn, admin: User = Depends(require_admin),
                    db: Session = Depends(get_db)):
     """Create a project with its labels and first guideline."""
     if not body.name.strip():
-        raise HTTPException(400, "نام پروژه لازم است.")
+        raise HTTPException(400, t("project.nameRequired"))
     if not body.labels:
-        raise HTTPException(400, "دست‌کم یک برچسب تعریف کنید.")
+        raise HTTPException(400, t("project.labelRequired"))
     project = Project(name=body.name.strip(), description=body.description.strip(),
                       kappa_threshold=body.kappa_threshold, blind_mode=body.blind_mode)
     db.add(project)
@@ -165,7 +166,7 @@ def create_project(body: ProjectIn, admin: User = Depends(require_admin),
                      color=label.color, shortcut=label.shortcut or str(index + 1),
                      description=label.description, sort_order=index))
     db.add(Guideline(project_id=project.id, version=1,
-                     content=body.guideline.strip() or "راهنمای برچسب‌زنی هنوز نوشته نشده است."))
+                     content=body.guideline.strip() or t("guideline.defaultContent")))
     for user_id in body.annotator_ids:
         if db.get(User, user_id):
             db.add(ProjectMember(project_id=project.id, user_id=user_id))
@@ -179,11 +180,11 @@ def get_project(project_id: int, user: User = Depends(current_user),
     """Return the project detail with statistics."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     if user.role != "admin":
         member = db.get(ProjectMember, (project_id, user.id))
         if not member:
-            raise HTTPException(403, "عضو این پروژه نیستید.")
+            raise HTTPException(403, t("project.notMember"))
     return project_payload(db, project)
 
 
@@ -193,7 +194,7 @@ def patch_project(project_id: int, body: ProjectPatch,
     """Update the project settings."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     if body.name is not None and body.name.strip():
         project.name = body.name.strip()
     if body.description is not None:
@@ -214,10 +215,10 @@ async def upload_dataset(project_id: int, file: UploadFile = File(...),
     """Import a raw dataset and drop duplicates inside the project."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     rows = parse_dataset(await file.read(), file.filename or "")
     if not rows:
-        raise HTTPException(400, "فایل خوانده نشد یا خالی است.")
+        raise HTTPException(400, t("dataset.empty"))
     seen = {key for (key,) in db.query(Item.norm_text).filter(Item.project_id == project_id).all()}
     added = skipped = 0
     for row in rows:
@@ -263,7 +264,7 @@ def get_guideline(project_id: int, user: User = Depends(current_user),
     rows = db.query(Guideline).filter(Guideline.project_id == project_id).order_by(
         Guideline.version.desc()).all()
     if not rows:
-        raise HTTPException(404, "راهنما پیدا نشد.")
+        raise HTTPException(404, t("guideline.notFound"))
     return {"current": {"version": rows[0].version, "content": rows[0].content,
                         "created_at": rows[0].created_at.isoformat()},
             "history": [{"version": row.version, "content": row.content,
@@ -276,7 +277,7 @@ def put_guideline(project_id: int, body: GuidelineIn,
     """Store a new guideline version."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     last = db.query(Guideline).filter(Guideline.project_id == project_id).order_by(
         Guideline.version.desc()).first()
     version = (last.version + 1) if last else 1
@@ -290,7 +291,7 @@ def add_label(project_id: int, body: LabelIn, admin: User = Depends(require_admi
               db: Session = Depends(get_db)):
     """Add a label to the project."""
     if not body.name.strip():
-        raise HTTPException(400, "نام برچسب لازم است.")
+        raise HTTPException(400, t("label.nameRequired"))
     count = db.query(func.count(Label.id)).filter(Label.project_id == project_id).scalar() or 0
     label = Label(project_id=project_id, name=body.name.strip(), color=body.color,
                   shortcut=body.shortcut or str(count + 1), description=body.description,
@@ -307,7 +308,7 @@ def patch_label(label_id: int, body: LabelIn, admin: User = Depends(require_admi
     """Update a label."""
     label = db.get(Label, label_id)
     if not label:
-        raise HTTPException(404, "برچسب پیدا نشد.")
+        raise HTTPException(404, t("label.notFound"))
     label.name = body.name.strip() or label.name
     label.color = body.color
     label.shortcut = body.shortcut or label.shortcut
@@ -322,10 +323,10 @@ def delete_label(label_id: int, admin: User = Depends(require_admin),
     """Delete a label that no annotation uses."""
     label = db.get(Label, label_id)
     if not label:
-        raise HTTPException(404, "برچسب پیدا نشد.")
+        raise HTTPException(404, t("label.notFound"))
     used = db.query(func.count(Annotation.id)).filter(Annotation.label_id == label_id).scalar() or 0
     if used:
-        raise HTTPException(409, "این برچسب در داوری‌ها استفاده شده و حذف نمی‌شود.")
+        raise HTTPException(409, t("label.inUse"))
     db.delete(label)
     db.commit()
     return {"ok": True}
@@ -337,7 +338,7 @@ def set_annotators(project_id: int, body: MembersIn, admin: User = Depends(requi
     """Replace the member list of the project."""
     project = db.get(Project, project_id)
     if not project:
-        raise HTTPException(404, "پروژه پیدا نشد.")
+        raise HTTPException(404, t("project.notFound"))
     db.query(ProjectMember).filter(ProjectMember.project_id == project_id).delete()
     for user_id in body.user_ids:
         user = db.get(User, user_id)

@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..i18n import t
 from ..models import User
 from ..security import current_user, login, logout
 
@@ -26,7 +27,7 @@ def sign_in(body: LoginIn, db: Session = Depends(get_db)):
     """Return a session token and the user, or raise 401."""
     result = login(db, body.username, body.password)
     if not result:
-        raise HTTPException(401, "نام کاربری یا گذرواژه درست نیست.")
+        raise HTTPException(401, t("auth.invalidCredentials"))
     token, user = result
     return {"token": token, "user": user_payload(user)}
 

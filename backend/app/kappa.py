@@ -2,6 +2,8 @@
 
 from collections import Counter, defaultdict
 
+from .i18n import t
+
 
 def cohen_kappa(pairs):
     """Return Cohen's kappa for two raters over paired labels."""
@@ -62,32 +64,29 @@ def raw_agreement(per_item):
 def interpret(kappa):
     """Describe the agreement level for display."""
     if kappa is None:
-        return "بدون دادهٔ کافی"
+        return t("kappa.noData")
     if kappa >= 0.8:
-        return "توافق عالی"
+        return t("kappa.excellent")
     if kappa >= 0.6:
-        return "توافق قابل قبول"
+        return t("kappa.acceptable")
     if kappa >= 0.4:
-        return "توافق متوسط"
-    return "توافق ضعیف"
+        return t("kappa.moderate")
+    return t("kappa.weak")
 
 
 def next_phase_advice(kappa, threshold, remaining, guideline_changed, raters):
     """Return the next-phase mode, its parameters and its message."""
     if kappa is None:
-        return {"mode": "overlap", "percent": 10, "label": "دادهٔ کافی نیست",
-                "message": "برای محاسبهٔ کاپا حداقل دو برچسب‌زن روی آیتم‌های مشترک لازم است. "
-                           "همین فاز را کامل کنید یا فاز هم‌پوشان تازه بسازید."}
+        return {"mode": "overlap", "percent": 10, "label": t("advice.noDataLabel"),
+                "message": t("advice.noDataMessage")}
     if kappa >= threshold:
-        return {"mode": "single", "percent": 100, "label": "فاز تک‌برچسب‌زن",
-                "message": f"کاپا {kappa:.2f} از آستانهٔ {threshold:.2f} بالاتر است. "
-                           f"برچسب‌زنندگان هم‌عقیده‌اند؛ {remaining} آیتم باقی‌مانده را می‌توان "
-                           "به‌صورت تک‌برچسب‌زن تقسیم کرد."}
+        return {"mode": "single", "percent": 100, "label": t("advice.singleLabel"),
+                "message": t("advice.singleMessage", kappa=f"{kappa:.2f}",
+                             threshold=f"{threshold:.2f}", remaining=remaining)}
     if not guideline_changed:
-        return {"mode": "overlap", "percent": 10, "label": "اصلاح راهنما لازم است",
-                "message": f"کاپا {kappa:.2f} زیر آستانهٔ {threshold:.2f} است. "
-                           "پیش از فاز بعد، راهنمای برچسب‌زنی را اصلاح کنید و نسخهٔ تازه بسازید؛ "
-                           "سپس درصد دیگری از داده را با هم‌پوشانی برچسب بزنید."}
-    return {"mode": "overlap", "percent": 10, "label": "ادامهٔ هم‌پوشانی",
-            "message": f"کاپا {kappa:.2f} هنوز زیر آستانهٔ {threshold:.2f} است. "
-                       "با راهنمای تازه، فاز هم‌پوشان دیگری اجرا کنید و دوباره کاپا را بسنجید."}
+        return {"mode": "overlap", "percent": 10, "label": t("advice.guidelineLabel"),
+                "message": t("advice.guidelineMessage", kappa=f"{kappa:.2f}",
+                             threshold=f"{threshold:.2f}")}
+    return {"mode": "overlap", "percent": 10, "label": t("advice.overlapLabel"),
+            "message": t("advice.overlapMessage", kappa=f"{kappa:.2f}",
+                         threshold=f"{threshold:.2f}")}
