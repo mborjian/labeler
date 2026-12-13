@@ -24,15 +24,32 @@ interface is Persian and right-to-left, and the labeling screen works on a phone
 
 ## Run
 
+Once, install the Python packages and the frontend packages:
+
+```bash
+pip install -r backend/requirements.txt
+cd frontend && npm install && cd ..
+```
+
+Then start both services with one command:
+
+```bash
+npm run dev
+```
+
+It starts the API on `http://127.0.0.1:8010` and the app on `http://127.0.0.1:3000`, and prefixes each log line with
+`api` or `web`. Press Ctrl+C to stop both. `API_PORT`, `API_HOST` and `WEB_PORT` change the addresses. The backend is
+not reloaded on a file change; restart the command after you edit Python code.
+
+To start the services by hand, in two terminals:
+
 ```bash
 # 1) backend
 cd backend
-pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8010
 
-# 2) frontend (second terminal)
+# 2) frontend
 cd frontend
-npm install
 npm run dev -- --port 3000
 ```
 
