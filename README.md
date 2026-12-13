@@ -69,6 +69,17 @@ The interface language comes from the browser on the first visit and is stored i
 `EN` / `فا` button in the header changes it, and the API messages follow the same language through the
 `Accept-Language` header.
 
+## Tests
+
+```bash
+npm test            # backend and frontend
+npm run test:api    # backend only
+npm run test:web    # frontend only
+```
+
+Install the test tools once with `pip install -r backend/requirements-dev.txt` and `npm install` inside `frontend/`.
+`docs/testing.md` lists what each suite covers and the rules for a change.
+
 ## Database
 
 SQLite is created next to the backend: `backend/labeler.db`. For a fresh start, stop the service and delete that file.
