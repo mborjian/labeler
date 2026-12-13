@@ -5,6 +5,7 @@ interface is Persian and right-to-left, and the labeling screen works on a phone
 
 ## Features
 
+- Persian and English interface, with a switch in the header and the browser language as the default.
 - An admin account, and annotator accounts created by the admin.
 - Create a project, upload a raw dataset (JSONL, JSON or CSV) and define the labels.
 - Versioned labeling guideline: every save creates a new version.
@@ -46,6 +47,10 @@ The first run creates the admin account:
 
 Change the password with the environment variable before real use. If you move the backend, set `NEXT_PUBLIC_API_URL`
 in the frontend.
+
+The interface language comes from the browser on the first visit and is stored in the browser after that. The
+`EN` / `فا` button in the header changes it, and the API messages follow the same language through the
+`Accept-Language` header.
 
 ## Database
 
