@@ -2,6 +2,8 @@
 
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 export function cn(...values: (string | false | null | undefined)[]) {
   return values.filter(Boolean).join(" ");
 }
@@ -131,10 +133,11 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
 }
 
 export function Spinner({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center justify-center gap-3 py-10 text-sm text-slate-500">
       <span className="size-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
-      {label ?? "در حال بارگذاری…"}
+      {label ?? t("common.loading")}
     </div>
   );
 }

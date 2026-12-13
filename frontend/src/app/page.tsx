@@ -4,9 +4,11 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { getStoredUser, getToken } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!getToken()) {
@@ -17,5 +19,5 @@ export default function Home() {
     router.replace(user?.role === "admin" ? "/dashboard" : "/work");
   }, [router]);
 
-  return <div className="grid min-h-screen place-items-center text-sm text-slate-400">در حال انتقال…</div>;
+  return <div className="grid min-h-screen place-items-center text-sm text-slate-400">{t("common.redirecting")}</div>;
 }

@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 
 import { Badge, Button, Card, Field, Input, Notice, Progress, SectionTitle, Select, Textarea } from "@/components/ui";
 import { api, downloadFile } from "@/lib/api";
-import { faDate, faNum, percent } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import type { Label, ProjectDetail, User } from "@/lib/types";
 
 const COLORS = ["#ef4444", "#10b981", "#6366f1", "#f59e0b", "#0ea5e9", "#a855f7", "#64748b"];
 
 export function LabelsTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+  const { t } = useI18n();
   const [drafts, setDrafts] = useState<Record<number, Label>>({});
   const [fresh, setFresh] = useState({ name: "", color: COLORS[2], description: "" });
   const [message, setMessage] = useState("");
@@ -22,19 +23,19 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
     try {
       await api(`/api/labels/${label.id}`, { method: "PATCH", body: JSON.stringify(label) });
       await reload();
-      setMessage("برچسب ذخیره شد.");
+      setMessage(t("labels.saved"));
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "ذخیره نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("labels.saveFailed"));
     }
   }
 
   async function remove(label: Label) {
-    if (!window.confirm(`برچسب «${label.name}» حذف شود؟`)) return;
+    if (!window.confirm(t("labels.confirmDelete", { name: label.name }))) return;
     try {
       await api(`/api/labels/${label.id}`, { method: "DELETE" });
       await reload();
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "حذف نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("labels.deleteFailed"));
     }
   }
 
@@ -48,14 +49,14 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
       setFresh({ name: "", color: COLORS[2], description: "" });
       await reload();
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "افزودن نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("labels.addFailed"));
     }
   }
 
   return (
     <div className="space-y-5">
       <Card>
-        <SectionTitle title="برچسب‌ها" hint="تعریف هر برچسب را روشن بنویسید؛ برچسب‌زن آن را کنار کارت می‌بیند." />
+        <SectionTitle title={t("labels.title")} hint={t("labels.hint")} />
         {message ? <Notice tone="brand">{message}</Notice> : null}
         <div className="mt-4 space-y-3">
           {project.labels.map((label) => {
@@ -75,10 +76,10 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
                     className="w-16 text-center"
                   />
                   <Button size="sm" variant="soft" onClick={() => void save(draft)}>
-                    ذخیره
+                    {t("common.save")}
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => void remove(label)}>
-                    حذف
+                    {t("common.delete")}
                   </Button>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -96,7 +97,7 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
                     value={draft.description}
                     onChange={(event) => setDrafts({ ...drafts, [label.id]: { ...draft, description: event.target.value } })}
                     className="mt-1 w-full text-xs"
-                    placeholder="تعریف برچسب"
+                    placeholder={t("labels.descriptionPlaceholder")}
                   />
                 </div>
               </div>
@@ -106,10 +107,10 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
       </Card>
 
       <Card>
-        <SectionTitle title="افزودن برچسب" />
+        <SectionTitle title={t("labels.addTitle")} />
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-40 flex-1">
-            <Field label="نام">
+            <Field label={t("common.name")}>
               <Input value={fresh.name} onChange={(event) => setFresh({ ...fresh, name: event.target.value })} />
             </Field>
           </div>
@@ -125,7 +126,7 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
               />
             ))}
           </div>
-          <Button onClick={() => void add()}>افزودن</Button>
+          <Button onClick={() => void add()}>{t("labels.add")}</Button>
         </div>
       </Card>
     </div>
@@ -133,6 +134,7 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
 }
 
 export function GuidelineTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+  const { t, n, date } = useI18n();
   const [content, setContent] = useState(project.guideline?.content ?? "");
   const [history, setHistory] = useState<{ version: number; content: string; created_at: string }[]>([]);
   const [message, setMessage] = useState("");
@@ -154,10 +156,10 @@ export function GuidelineTab({ project, reload }: { project: ProjectDetail; relo
         method: "PUT",
         body: JSON.stringify({ content }),
       });
-      setMessage(`نسخهٔ ${faNum(result.version)} ذخیره شد. فازهای تازه با همین نسخه اجرا می‌شوند.`);
+      setMessage(t("guideline.saved", { version: n(result.version) }));
       await reload();
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "ذخیره نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("guideline.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -167,37 +169,35 @@ export function GuidelineTab({ project, reload }: { project: ProjectDetail; relo
     <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
       <Card>
         <SectionTitle
-          title="راهنمای برچسب‌زنی"
+          title={t("guideline.title")}
           hint={
             project.guideline
-              ? `نسخهٔ ${faNum(project.guideline.version)} — ${faDate(project.guideline.created_at)}`
-              : "هنوز نوشته نشده"
+              ? t("guideline.versionLine", { version: n(project.guideline.version), date: date(project.guideline.created_at) })
+              : t("guideline.notWritten")
           }
         />
         {message ? <Notice tone="green">{message}</Notice> : null}
         <Textarea value={content} onChange={(event) => setContent(event.target.value)} className="mt-4 min-h-72" />
-        <div className="mt-4 flex items-center justify-between">
-          <p className="text-[11px] text-slate-400">
-            هر ذخیره، نسخهٔ تازه می‌سازد. برای فاز تازه لازم است نسخه تغییر کرده باشد.
-          </p>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[11px] text-slate-400">{t("guideline.note")}</p>
           <Button onClick={() => void save()} disabled={busy}>
-            {busy ? "در حال ذخیره…" : "ذخیرهٔ نسخهٔ تازه"}
+            {busy ? t("guideline.saving") : t("guideline.saveNew")}
           </Button>
         </div>
       </Card>
 
       <Card>
-        <SectionTitle title="تاریخچهٔ نسخه‌ها" />
+        <SectionTitle title={t("guideline.historyTitle")} />
         <div className="space-y-2">
           {history.map((row) => (
             <details key={row.version} className="rounded-2xl border border-slate-100 p-3">
               <summary className="cursor-pointer text-xs font-bold text-slate-600">
-                نسخهٔ {faNum(row.version)} — {faDate(row.created_at)}
+                {t("guideline.versionLine", { version: n(row.version), date: date(row.created_at) })}
               </summary>
               <p className="mt-2 whitespace-pre-wrap text-[11px] leading-6 text-slate-500">{row.content}</p>
             </details>
           ))}
-          {history.length === 0 ? <p className="text-xs text-slate-400">تاریخچه‌ای نیست.</p> : null}
+          {history.length === 0 ? <p className="text-xs text-slate-400">{t("guideline.historyEmpty")}</p> : null}
         </div>
       </Card>
     </div>
@@ -205,6 +205,7 @@ export function GuidelineTab({ project, reload }: { project: ProjectDetail; relo
 }
 
 export function TeamTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+  const { t } = useI18n();
   const [users, setUsers] = useState<User[]>([]);
   const [selected, setSelected] = useState<number[]>(project.annotators.map((row) => row.id));
   const [form, setForm] = useState({ username: "", name: "", password: "" });
@@ -227,9 +228,9 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
         body: JSON.stringify({ user_ids: selected }),
       });
       await reload();
-      setMessage("اعضای پروژه ذخیره شد.");
+      setMessage(t("team.saved"));
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "ذخیره نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("labels.saveFailed"));
     }
   }
 
@@ -239,16 +240,16 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
       setForm({ username: "", name: "", password: "" });
       const rows = await api<User[]>("/api/users");
       setUsers(rows.filter((row) => row.role === "annotator"));
-      setMessage("حساب ساخته شد؛ حالا می‌توانید عضو پروژه کنید.");
+      setMessage(t("team.created"));
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "ساخت حساب انجام نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("team.createFailed"));
     }
   }
 
   return (
     <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
       <Card>
-        <SectionTitle title="اعضای پروژه" hint="فقط اعضا می‌توانند آیتم‌های این پروژه را برچسب بزنند." />
+        <SectionTitle title={t("team.membersTitle")} hint={t("team.membersHint")} />
         {message ? <Notice tone="brand">{message}</Notice> : null}
         <div className="mt-4 space-y-2">
           {users.map((user) => {
@@ -274,27 +275,37 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
               </button>
             );
           })}
-          {users.length === 0 ? <p className="text-xs text-slate-400">برچسب‌زنی ساخته نشده است.</p> : null}
+          {users.length === 0 ? <p className="text-xs text-slate-400">{t("team.noAnnotators")}</p> : null}
         </div>
         <Button className="mt-4" onClick={() => void save()}>
-          ذخیرهٔ اعضا
+          {t("team.saveMembers")}
         </Button>
       </Card>
 
       <Card>
-        <SectionTitle title="برچسب‌زن تازه" hint="ساخت حساب و افزودن به همین پروژه" />
+        <SectionTitle title={t("team.newTitle")} hint={t("team.newHint")} />
         <div className="space-y-3">
-          <Field label="نام نمایشی">
+          <Field label={t("team.displayName")}>
             <Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
           </Field>
-          <Field label="نام کاربری">
-            <Input dir="ltr" className="text-left" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
+          <Field label={t("team.username")}>
+            <Input
+              dir="ltr"
+              className="text-left"
+              value={form.username}
+              onChange={(event) => setForm({ ...form, username: event.target.value })}
+            />
           </Field>
-          <Field label="گذرواژه">
-            <Input dir="ltr" className="text-left" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+          <Field label={t("team.password")}>
+            <Input
+              dir="ltr"
+              className="text-left"
+              value={form.password}
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
+            />
           </Field>
           <Button variant="soft" className="w-full" onClick={() => void createUser()}>
-            ساخت حساب
+            {t("team.create")}
           </Button>
         </div>
       </Card>
@@ -303,6 +314,7 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
 }
 
 export function ExportTab({ project }: { project: ProjectDetail }) {
+  const { t, n, pct } = useI18n();
   const [onlyComplete, setOnlyComplete] = useState(true);
   const [dropDisagreements, setDropDisagreements] = useState(false);
   const [dedupe, setDedupe] = useState(true);
@@ -329,7 +341,7 @@ export function ExportTab({ project }: { project: ProjectDetail }) {
       setPreview(await api(`/api/projects/${project.id}/export/preview?${query()}`));
       setMessage("");
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "پیش‌نمایش نیامد.");
+      setMessage(problem instanceof Error ? problem.message : t("export.previewFailed"));
     }
   }
 
@@ -339,30 +351,35 @@ export function ExportTab({ project }: { project: ProjectDetail }) {
       await downloadFile(`/api/projects/${project.id}/export?${query()}`,
         `${project.name.replace(/\s+/g, "-")}-export.${format}`);
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "دانلود انجام نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("export.downloadFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   const total = Object.values(preview?.by_label ?? {}).reduce((sum, value) => sum + value, 0);
+  const droppedReason: Record<string, string> = {
+    unlabeled: t("export.droppedUnlabeled"),
+    disagreement: t("export.droppedDisagreement"),
+    duplicate: t("export.droppedDuplicate"),
+  };
 
   return (
     <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
       <Card>
-        <SectionTitle title="شرایط خروجی" hint="داده پس از اعمال این گزینه‌ها ساخته می‌شود." />
+        <SectionTitle title={t("export.conditionsTitle")} hint={t("export.conditionsHint")} />
         <div className="space-y-3">
           {[
-            { label: "فقط آیتم‌های برچسب‌خورده", value: onlyComplete, set: setOnlyComplete, hint: "آیتم بدون برچسب کنار گذاشته شود." },
-            { label: "حذف موارد اختلافی", value: dropDisagreements, set: setDropDisagreements, hint: "آیتمی که همهٔ برچسب‌زن‌ها یکسان نزده‌اند حذف شود." },
-            { label: "حذف تکرار متنی", value: dedupe, set: setDedupe, hint: "متن یکسان فقط یک بار بیاید." },
-            { label: "متوازن کردن کلاس‌ها", value: balance, set: setBalance, hint: "هر کلاس به اندازهٔ کم‌جمعیت‌ترین کلاس کاهش یابد." },
+            { label: t("export.onlyComplete"), value: onlyComplete, set: setOnlyComplete, hint: t("export.onlyCompleteHint") },
+            { label: t("export.dropDisagreements"), value: dropDisagreements, set: setDropDisagreements, hint: t("export.dropDisagreementsHint") },
+            { label: t("export.dedupe"), value: dedupe, set: setDedupe, hint: t("export.dedupeHint") },
+            { label: t("export.balance"), value: balance, set: setBalance, hint: t("export.balanceHint") },
           ].map((row) => (
             <button
               key={row.label}
               type="button"
               onClick={() => row.set(!row.value)}
-              className={`flex w-full items-start justify-between gap-4 rounded-2xl border px-4 py-3 text-right transition ${
+              className={`flex w-full items-start justify-between gap-4 rounded-2xl border px-4 py-3 text-start transition ${
                 row.value ? "border-brand-200 bg-brand-50/70" : "border-slate-100 bg-white"
               }`}
             >
@@ -374,10 +391,10 @@ export function ExportTab({ project }: { project: ProjectDetail }) {
             </button>
           ))}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="سقف هر کلاس" hint="صفر یعنی خودکار">
+            <Field label={t("export.capLabel")} hint={t("export.capHint")}>
               <Input type="number" min={0} value={cap} onChange={(event) => setCap(Number(event.target.value))} />
             </Field>
-            <Field label="قالب فایل">
+            <Field label={t("export.formatLabel")}>
               <Select value={format} onChange={(event) => setFormat(event.target.value)}>
                 <option value="jsonl">JSONL</option>
                 <option value="csv">CSV</option>
@@ -387,43 +404,47 @@ export function ExportTab({ project }: { project: ProjectDetail }) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void runPreview()}>
-            پیش‌نمایش شمارش
+            {t("export.previewCount")}
           </Button>
           <Button onClick={() => void runDownload()} disabled={busy}>
-            {busy ? "در حال ساخت…" : "دانلود خروجی"}
+            {busy ? t("project.creating") : t("export.download")}
           </Button>
         </div>
         {message ? <div className="mt-3"><Notice tone="rose">{message}</Notice></div> : null}
       </Card>
 
       <Card>
-        <SectionTitle title="پیش‌نمایش" hint={preview ? `${faNum(preview.rows)} سطر` : "هنوز اجرا نشده"} />
+        <SectionTitle
+          title={t("export.previewTitle")}
+          hint={preview ? t("export.previewRows", { n: n(preview.rows) }) : t("export.previewEmpty")}
+        />
         {preview ? (
           <div className="space-y-3">
             {Object.entries(preview.by_label).map(([label, count]) => (
               <div key={label}>
                 <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-bold text-slate-700">{label || "بدون برچسب"}</span>
-                  <span className="text-slate-500">{faNum(count)}</span>
+                  <span className="font-bold text-slate-700">{label || t("export.noLabel")}</span>
+                  <span className="text-slate-500">{n(count)}</span>
                 </div>
                 <Progress value={total ? (count / total) * 100 : 0} tone="mint" />
               </div>
             ))}
             {preview.cap_per_label ? (
-              <Badge tone="amber">سقف هر کلاس: {faNum(preview.cap_per_label)}</Badge>
+              <Badge tone="amber">{t("export.capBadge", { n: n(preview.cap_per_label) })}</Badge>
             ) : null}
             {Object.entries(preview.dropped).map(([key, value]) => (
               <p key={key} className="text-[11px] text-slate-400">
-                کنارگذاشته‌شده ({{ unlabeled: "بدون برچسب", disagreement: "اختلافی", duplicate: "تکراری" }[key] ?? key}):{" "}
-                {faNum(value)}
+                {t("export.dropped", { reason: droppedReason[key] ?? key, n: n(value) })}
               </p>
             ))}
-            <p className="text-[11px] text-slate-400">پوشش: {percent(project.stats.items ? (preview.rows / project.stats.items) * 100 : 0)} از کل داده</p>
+            <p className="text-[11px] text-slate-400">
+              {t("export.coverage", {
+                percent: pct(project.stats.items ? (preview.rows / project.stats.items) * 100 : 0),
+              })}
+            </p>
           </div>
         ) : (
-          <p className="text-xs leading-6 text-slate-400">
-            با کلیک روی «پیش‌نمایش شمارش»، تعداد سطرهای خروجی و سهم هر برچسب را می‌بینید.
-          </p>
+          <p className="text-xs leading-6 text-slate-400">{t("export.previewHint")}</p>
         )}
       </Card>
     </div>

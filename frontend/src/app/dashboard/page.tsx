@@ -7,11 +7,13 @@ import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, Notice, Progress, Spinner, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { faNum, kappaTone, percent } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { kappaTone } from "@/lib/format";
 import type { ProjectSummary, WorkPhase } from "@/lib/types";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { t, n, pct, locale } = useI18n();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [work, setWork] = useState<WorkPhase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,17 +32,17 @@ export default function DashboardPage() {
           setProjects([]);
         });
     request
-      .catch((problem) => setError(problem instanceof Error ? problem.message : "بارگذاری نشد."))
+      .catch((problem) => setError(problem instanceof Error ? problem.message : t("dashboard.loadFailed")))
       .finally(() => setLoading(false));
-  }, [user]);
+  }, [user, t]);
 
   if (user?.role !== "admin") {
     return (
-      <Shell title="کارهای من" subtitle="فازهایی که برای شما تعیین شده است.">
+      <Shell title={t("dashboard.myWorkTitle")} subtitle={t("dashboard.myWorkSubtitle")}>
         {loading ? <Spinner /> : null}
         {error ? <Notice tone="rose">{error}</Notice> : null}
         {!loading && work.length === 0 ? (
-          <Empty title="فعلاً کاری ندارید" hint="وقتی مدیر فاز تازه‌ای بسازد، اینجا نمایش داده می‌شود." />
+          <Empty title={t("dashboard.noWorkTitle")} hint={t("dashboard.noWorkHint")} />
         ) : null}
         <div className="grid gap-4 md:grid-cols-2">
           {work.map((row) => {
@@ -50,22 +52,28 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs text-slate-400">{row.project_name}</p>
-                    <h2 className="mt-1 text-lg font-black text-slate-900">فاز {faNum(row.phase_idx)}</h2>
+                    <h2 className="mt-1 text-lg font-black text-slate-900">{t("phase.label", { n: n(row.phase_idx) })}</h2>
                     <div className="mt-2 flex gap-2">
                       <Badge tone={row.mode === "overlap" ? "amber" : "brand"}>
-                        {row.mode === "overlap" ? "هم‌پوشان" : "تک‌برچسب‌زن"}
+                        {row.mode === "overlap" ? t("mode.overlap") : t("mode.single")}
                       </Badge>
-                      {row.status === "closed" ? <Badge>بسته‌شده</Badge> : null}
+                      {row.status === "closed" ? <Badge>{t("status.closedShort")}</Badge> : null}
                     </div>
                   </div>
-                  <span className="text-2xl font-black text-brand-600">{faNum(row.remaining)}</span>
+                  <span className="text-2xl font-black text-brand-600">{n(row.remaining)}</span>
                 </div>
                 <Progress value={progress} className="mt-5" tone="mint" />
                 <p className="mt-2 text-xs text-slate-500">
-                  {faNum(row.done)} از {faNum(row.total)} آیتم برچسب خورده — {percent(progress)} کامل
+                  {t("dashboard.progressLine", {
+                    done: n(row.done),
+                    total: n(row.total),
+                    percent: pct(progress),
+                  })}
                 </p>
                 <Link href={`/work/${row.phase_id}`} className="mt-4 block">
-                  <Button className="w-full">{row.remaining ? "ادامهٔ برچسب‌زنی" : "مرور فاز"}</Button>
+                  <Button className="w-full">
+                    {row.remaining ? t("dashboard.continueLabeling") : t("dashboard.reviewPhase")}
+                  </Button>
                 </Link>
               </Card>
             );
@@ -80,11 +88,11 @@ export default function DashboardPage() {
 
   return (
     <Shell
-      title={`سلام ${user.name}`}
-      subtitle="وضعیت پروژه‌ها، داده‌های برچسب‌خورده و باقی‌مانده در یک نگاه."
+      title={t("dashboard.greeting", { name: user.name })}
+      subtitle={t("dashboard.subtitle")}
       actions={
         <Link href="/projects/new">
-          <Button>پروژهٔ تازه</Button>
+          <Button>{t("dashboard.newProject")}</Button>
         </Link>
       }
     >
@@ -94,25 +102,25 @@ export default function DashboardPage() {
       {!loading ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="پروژه‌ها" value={faNum(projects.length)} hint="همهٔ پروژه‌های فعال" />
-            <Stat label="کل داده" value={faNum(totalItems)} tone="slate" hint="آیتم در همهٔ پروژه‌ها" />
-            <Stat label="برچسب‌خورده" value={faNum(totalDone)} tone="mint" hint="دارای حداقل یک برچسب" />
+            <Stat label={t("dashboard.statProjects")} value={n(projects.length)} hint={t("dashboard.statProjectsHint")} />
+            <Stat label={t("dashboard.statItems")} value={n(totalItems)} tone="slate" hint={t("dashboard.statItemsHint")} />
+            <Stat label={t("dashboard.statLabeled")} value={n(totalDone)} tone="mint" hint={t("dashboard.statLabeledHint")} />
             <Stat
-              label="باقی‌مانده"
-              value={faNum(Math.max(totalItems - totalDone, 0))}
+              label={t("dashboard.statRemaining")}
+              value={n(Math.max(totalItems - totalDone, 0))}
               tone="amber"
-              hint="در انتظار برچسب"
+              hint={t("dashboard.statRemainingHint")}
             />
           </div>
 
-          <h2 className="mb-4 mt-8 text-lg font-black text-slate-900">پروژه‌ها</h2>
+          <h2 className="mb-4 mt-8 text-lg font-black text-slate-900">{t("dashboard.projects")}</h2>
           {projects.length === 0 ? (
             <Empty
-              title="هنوز پروژه‌ای نساخته‌اید"
-              hint="دیتاست خام را بارگذاری کنید، برچسب‌ها و راهنما را بنویسید و برچسب‌زنندگان را مشخص کنید."
+              title={t("dashboard.emptyTitle")}
+              hint={t("dashboard.emptyHint")}
               action={
                 <Link href="/projects/new">
-                  <Button>ساخت نخستین پروژه</Button>
+                  <Button>{t("dashboard.createFirst")}</Button>
                 </Link>
               }
             />
@@ -126,30 +134,32 @@ export default function DashboardPage() {
                       <div>
                         <h3 className="text-lg font-black text-slate-900">{project.name}</h3>
                         <p className="mt-1 text-xs text-slate-400">
-                          {faNum(project.labels)} برچسب · {faNum(project.phases)} فاز
+                          {t("dashboard.labelsAndPhases", { labels: n(project.labels), phases: n(project.phases) })}
                         </p>
                       </div>
                       <Badge tone={project.status === "completed" ? "green" : "brand"}>
-                        {project.status === "completed" ? "پایان‌یافته" : "در جریان"}
+                        {project.status === "completed" ? t("status.completed") : t("status.running")}
                       </Badge>
                     </div>
                     <div className="mt-6">
                       <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-                        <span>پیشرفت برچسب‌زنی</span>
-                        <span className="font-bold text-slate-700">{percent(progress)}</span>
+                        <span>{t("dashboard.progressTitle")}</span>
+                        <span className="font-bold text-slate-700">{pct(progress)}</span>
                       </div>
                       <Progress value={progress} tone="mint" />
                       <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-                        <span>
-                          {faNum(project.annotated)} / {faNum(project.items)} آیتم
-                        </span>
+                        <span>{t("dashboard.itemsOf", { done: n(project.annotated), total: n(project.items) })}</span>
                         {project.kappa !== null ? (
-                          <span className={`chip ${kappaTone(project.kappa)}`}>کاپا {faNum(project.kappa.toFixed(2))}</span>
+                          <span className={`chip ${kappaTone(project.kappa)}`}>
+                            {t("dashboard.kappa", { n: n(project.kappa.toFixed(2)) })}
+                          </span>
                         ) : null}
                       </div>
                     </div>
                     <Link href={`/projects/${project.id}`} className="mt-5">
-                      <Button variant="soft" className="w-full">مدیریت پروژه</Button>
+                      <Button variant="soft" className="w-full">
+                        {t("dashboard.manage")}
+                      </Button>
                     </Link>
                   </Card>
                 );

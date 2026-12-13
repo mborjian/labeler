@@ -5,26 +5,45 @@ import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/components/ui";
 
 const ADMIN_LINKS = [
-  { href: "/dashboard", label: "داشبورد", icon: "▦" },
-  { href: "/projects/new", label: "پروژهٔ تازه", icon: "＋" },
-  { href: "/users", label: "برچسب‌زنندگان", icon: "◉" },
+  { href: "/dashboard", key: "nav.dashboard" as const, icon: "▦" },
+  { href: "/projects/new", key: "nav.newProject" as const, icon: "＋" },
+  { href: "/users", key: "nav.annotators" as const, icon: "◉" },
 ];
 
-const WORKER_LINKS = [{ href: "/work", label: "کارهای من", icon: "◈" }];
+const WORKER_LINKS = [{ href: "/work", key: "nav.myWork" as const, icon: "◈" }];
+
+export function LanguageSwitch({ className }: { className?: string }) {
+  const { locale, setLocale, t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={() => setLocale(locale === "fa" ? "en" : "fa")}
+      aria-label={t("common.language")}
+      className={cn(
+        "rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm transition hover:text-brand-600",
+        className,
+      )}
+    >
+      {t("common.languageSwitch")}
+    </button>
+  );
+}
 
 export function Brand({ compact = false }: { compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <Link href="/dashboard" className="flex items-center gap-3">
       <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-bl from-brand-600 to-brand-500 text-lg font-black text-white shadow-lg shadow-brand-500/30">
-        ب
+        {t("app.mark")}
       </span>
       {!compact ? (
         <span>
-          <span className="block text-base font-black text-slate-900">لیبلر</span>
-          <span className="block text-[11px] text-slate-500">سامانهٔ برچسب‌زنی داده</span>
+          <span className="block text-base font-black text-slate-900">{t("app.name")}</span>
+          <span className="block text-[11px] text-slate-500">{t("app.tagline")}</span>
         </span>
       ) : null}
     </Link>
@@ -43,6 +62,7 @@ export function Shell({
   children: ReactNode;
 }) {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   const pathname = usePathname();
   const links = user?.role === "admin" ? ADMIN_LINKS : WORKER_LINKS;
 
@@ -66,7 +86,7 @@ export function Shell({
                   )}
                 >
                   <span className="text-base opacity-80">{link.icon}</span>
-                  {link.label}
+                  {t(link.key)}
                 </Link>
               );
             })}
@@ -75,28 +95,34 @@ export function Shell({
         <div className="rounded-2xl bg-slate-50 p-3">
           <p className="text-xs font-bold text-slate-700">{user?.name}</p>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            {user?.role === "admin" ? "مدیر پروژه" : "برچسب‌زن"}
+            {user?.role === "admin" ? t("role.admin") : t("role.annotator")}
           </p>
-          <button
-            onClick={() => void signOut()}
-            className="mt-3 w-full rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-slate-500 transition hover:text-rose-600"
-          >
-            خروج از حساب
-          </button>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button
+              onClick={() => void signOut()}
+              className="rounded-xl bg-white px-3 py-1.5 text-[11px] font-bold text-slate-500 transition hover:text-rose-600"
+            >
+              {t("common.signOut")}
+            </button>
+            <LanguageSwitch />
+          </div>
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 pb-24 lg:pb-6">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="mb-3 flex items-center justify-between lg:hidden">
+            <div className="mb-3 flex items-center justify-between gap-2 lg:hidden">
               <Brand />
-              <button
-                onClick={() => void signOut()}
-                className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-500 shadow-sm"
-              >
-                خروج
-              </button>
+              <div className="flex items-center gap-2">
+                <LanguageSwitch />
+                <button
+                  onClick={() => void signOut()}
+                  className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-500 shadow-sm"
+                >
+                  {t("common.signOutShort")}
+                </button>
+              </div>
             </div>
             <h1 className="text-2xl font-black tracking-tight text-slate-900 lg:text-3xl">{title}</h1>
             {subtitle ? <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">{subtitle}</p> : null}
@@ -119,7 +145,7 @@ export function Shell({
               )}
             >
               <span className="text-base">{link.icon}</span>
-              {link.label}
+              {t(link.key)}
             </Link>
           );
         })}

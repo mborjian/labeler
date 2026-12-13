@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Field, Input, Notice, SectionTitle, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import type { ProjectDetail, User } from "@/lib/types";
 
 interface LabelDraft {
@@ -17,18 +18,14 @@ interface LabelDraft {
 
 const COLORS = ["#ef4444", "#10b981", "#6366f1", "#f59e0b", "#0ea5e9", "#a855f7", "#64748b"];
 
-const DEFAULT_LABELS: LabelDraft[] = [
-  { name: "کلیک‌بیت", color: "#ef4444", shortcut: "1", description: "تیتر خبر اصلی را پنهان یا بزرگ‌نمایی می‌کند." },
-  { name: "غیرکلیک‌بیت", color: "#10b981", shortcut: "2", description: "تیتر خبر را روشن و بی‌اغراق بیان می‌کند." },
-];
-
 export default function NewProjectPage() {
   const router = useRouter();
+  const { t, n, locale } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [threshold, setThreshold] = useState(0.6);
   const [blind, setBlind] = useState(true);
-  const [labels, setLabels] = useState<LabelDraft[]>(DEFAULT_LABELS);
+  const [labels, setLabels] = useState<LabelDraft[]>([]);
   const [guideline, setGuideline] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -36,6 +33,23 @@ export default function NewProjectPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState("");
+
+  useEffect(() => {
+    setLabels([
+      {
+        name: t("project.defaultLabel1Name"),
+        color: "#ef4444",
+        shortcut: "1",
+        description: t("project.defaultLabel1Desc"),
+      },
+      {
+        name: t("project.defaultLabel2Name"),
+        color: "#10b981",
+        shortcut: "2",
+        description: t("project.defaultLabel2Desc"),
+      },
+    ]);
+  }, [t]);
 
   useEffect(() => {
     api<User[]>("/api/users")
@@ -51,11 +65,11 @@ export default function NewProjectPage() {
 
   async function submit() {
     setError("");
-    if (!name.trim()) return setError("نام پروژه را بنویسید.");
-    if (!validLabels.length) return setError("دست‌کم یک برچسب تعریف کنید.");
+    if (!name.trim()) return setError(t("project.nameRequired"));
+    if (!validLabels.length) return setError(t("project.labelRequired"));
     setBusy(true);
     try {
-      setStep("ساخت پروژه…");
+      setStep(t("project.stepCreate"));
       const project = await api<ProjectDetail>("/api/projects", {
         method: "POST",
         body: JSON.stringify({
@@ -69,42 +83,43 @@ export default function NewProjectPage() {
         }),
       });
       if (file) {
-        setStep("بارگذاری دیتاست…");
+        setStep(t("project.stepUpload"));
         const form = new FormData();
         form.append("file", file);
         await api(`/api/projects/${project.id}/dataset`, { method: "POST", body: form });
       }
       router.push(`/projects/${project.id}`);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "ساخت پروژه انجام نشد.");
+      setError(problem instanceof Error ? problem.message : t("project.createFailed"));
       setBusy(false);
       setStep("");
     }
   }
 
   return (
-    <Shell
-      title="پروژهٔ تازه"
-      subtitle="مشخصات پروژه، برچسب‌ها و راهنمای برچسب‌زنی را تعیین کنید و دیتاست خام را بارگذاری کنید."
-    >
+    <Shell title={t("project.newTitle")} subtitle={t("project.newSubtitle")}>
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <div className="space-y-5">
           <Card>
-            <SectionTitle title="مشخصات پروژه" hint="این اطلاعات در داشبورد و صفحهٔ برچسب‌زن دیده می‌شود." />
+            <SectionTitle title={t("project.detailsTitle")} hint={t("project.detailsHint")} />
             <div className="grid gap-4">
-              <Field label="نام پروژه">
-                <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="مثلاً کلیک‌بیت تیتر خبر فارسی" />
+              <Field label={t("project.nameLabel")}>
+                <Input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder={t("project.namePlaceholder")}
+                />
               </Field>
-              <Field label="توضیح کوتاه" hint="اختیاری">
+              <Field label={t("project.descriptionLabel")} hint={t("common.optional")}>
                 <Textarea
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   className="min-h-20"
-                  placeholder="هدف پروژه و دامنهٔ داده"
+                  placeholder={t("project.descriptionPlaceholder")}
                 />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="آستانهٔ کاپا" hint="بالاتر از این عدد، فاز تک‌برچسب‌زن پیشنهاد می‌شود.">
+                <Field label={t("project.thresholdLabel")} hint={t("project.thresholdHint")}>
                   <div className="flex items-center gap-3">
                     <input
                       type="range"
@@ -120,7 +135,7 @@ export default function NewProjectPage() {
                     </span>
                   </div>
                 </Field>
-                <Field label="حالت کور" hint="نام منبع و تاریخ به برچسب‌زن نشان داده نمی‌شود.">
+                <Field label={t("project.blindLabel")} hint={t("project.blindHint")}>
                   <button
                     type="button"
                     onClick={() => setBlind((value) => !value)}
@@ -128,9 +143,13 @@ export default function NewProjectPage() {
                       blind ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-500"
                     }`}
                   >
-                    {blind ? "فعال — فقط متن تیتر" : "خاموش — منبع هم دیده می‌شود"}
+                    {blind ? t("project.blindOn") : t("project.blindOff")}
                     <span className={`h-5 w-9 rounded-full p-0.5 ${blind ? "bg-brand-600" : "bg-slate-300"}`}>
-                      <span className={`block size-4 rounded-full bg-white transition ${blind ? "-translate-x-4" : ""}`} />
+                      <span
+                        className={`block size-4 rounded-full bg-white transition ${
+                          blind ? (locale === "fa" ? "-translate-x-4" : "translate-x-4") : ""
+                        }`}
+                      />
                     </span>
                   </button>
                 </Field>
@@ -140,15 +159,25 @@ export default function NewProjectPage() {
 
           <Card>
             <SectionTitle
-              title="برچسب‌ها"
-              hint="برای هر برچسب نام، رنگ و کلید میان‌بر تعیین کنید."
+              title={t("project.labelsTitle")}
+              hint={t("project.labelsHint")}
               action={
                 <Button
                   variant="soft"
                   size="sm"
-                  onClick={() => setLabels((rows) => [...rows, { name: "", color: COLORS[rows.length % COLORS.length], shortcut: String(rows.length + 1), description: "" }])}
+                  onClick={() =>
+                    setLabels((rows) => [
+                      ...rows,
+                      {
+                        name: "",
+                        color: COLORS[rows.length % COLORS.length],
+                        shortcut: String(rows.length + 1),
+                        description: "",
+                      },
+                    ])
+                  }
                 >
-                  افزودن برچسب
+                  {t("project.addLabel")}
                 </Button>
               }
             />
@@ -159,21 +188,21 @@ export default function NewProjectPage() {
                     <input
                       value={label.name}
                       onChange={(event) => updateLabel(index, "name", event.target.value)}
-                      placeholder="نام برچسب"
+                      placeholder={t("project.labelNamePlaceholder")}
                       className="field flex-1"
                     />
                     <input
                       value={label.shortcut}
                       onChange={(event) => updateLabel(index, "shortcut", event.target.value)}
                       className="field w-16 text-center"
-                      placeholder="کلید"
+                      placeholder={t("project.shortcutPlaceholder")}
                     />
                     <button
                       type="button"
                       onClick={() => setLabels((rows) => rows.filter((_, position) => position !== index))}
                       className="rounded-xl px-2 py-2 text-xs font-bold text-rose-500 hover:bg-rose-50"
                     >
-                      حذف
+                      {t("common.delete")}
                     </button>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -184,13 +213,13 @@ export default function NewProjectPage() {
                         onClick={() => updateLabel(index, "color", color)}
                         className={`size-6 rounded-full transition ${label.color === color ? "ring-2 ring-slate-900 ring-offset-2" : ""}`}
                         style={{ backgroundColor: color }}
-                        aria-label={`رنگ ${color}`}
+                        aria-label={t("project.colorAria", { color })}
                       />
                     ))}
                     <input
                       value={label.description}
                       onChange={(event) => updateLabel(index, "description", event.target.value)}
-                      placeholder="تعریف کوتاه برچسب"
+                      placeholder={t("project.labelDescriptionPlaceholder")}
                       className="field mt-1 w-full text-xs"
                     />
                   </div>
@@ -200,25 +229,23 @@ export default function NewProjectPage() {
           </Card>
 
           <Card>
-            <SectionTitle title="راهنمای برچسب‌زنی" hint="برچسب‌زنندگان این متن را می‌خوانند. بعداً قابل به‌روزرسانی است." />
+            <SectionTitle title={t("project.guidelineTitle")} hint={t("project.guidelineHint")} />
             <Textarea
               value={guideline}
               onChange={(event) => setGuideline(event.target.value)}
               className="min-h-40"
-              placeholder={"تعریف هر برچسب، مثال مثبت و منفی، و قاعدهٔ موارد مرزی.\nمثلاً: پرسش واقعی در تیتر کلیک‌بیت نیست."}
+              placeholder={t("project.guidelinePlaceholder")}
             />
           </Card>
         </div>
 
         <div className="space-y-5">
           <Card>
-            <SectionTitle title="دیتاست خام" hint="JSONL، JSON یا CSV" />
+            <SectionTitle title={t("project.datasetTitle")} hint={t("project.datasetHint")} />
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center transition hover:border-brand-300 hover:bg-brand-50/40">
               <span className="text-2xl">⇪</span>
-              <span className="text-sm font-bold text-slate-700">{file ? file.name : "فایل را انتخاب کنید"}</span>
-              <span className="text-[11px] text-slate-400">
-                ستون‌های شناخته‌شده: title، lead، source، url، date، category
-              </span>
+              <span className="text-sm font-bold text-slate-700">{file ? file.name : t("project.datasetPick")}</span>
+              <span className="text-[11px] text-slate-400">{t("project.datasetColumns")}</span>
               <input
                 type="file"
                 accept=".jsonl,.json,.ndjson,.csv"
@@ -226,17 +253,13 @@ export default function NewProjectPage() {
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
             </label>
-            <p className="mt-3 text-[11px] leading-6 text-slate-400">
-              تکرارها هنگام بارگذاری حذف می‌شوند. فایل اصلی تغییر نمی‌کند.
-            </p>
+            <p className="mt-3 text-[11px] leading-6 text-slate-400">{t("project.datasetNote")}</p>
           </Card>
 
           <Card>
-            <SectionTitle title="برچسب‌زنندگان" hint="بعداً هم می‌توانید تغییر دهید." />
+            <SectionTitle title={t("project.annotatorsTitle")} hint={t("project.annotatorsHint")} />
             {users.length === 0 ? (
-              <Notice tone="amber">
-                هنوز برچسب‌زنی ساخته نشده است. از صفحهٔ برچسب‌زنندگان حساب بسازید.
-              </Notice>
+              <Notice tone="amber">{t("project.noAnnotators")}</Notice>
             ) : (
               <div className="space-y-2">
                 {users.map((user) => {
@@ -264,16 +287,18 @@ export default function NewProjectPage() {
           </Card>
 
           <Card>
-            <SectionTitle title="آمادهٔ ساخت" />
+            <SectionTitle title={t("project.readyTitle")} />
             <div className="mb-4 flex flex-wrap gap-2 text-[11px]">
-              <Badge tone="brand">{validLabels.length} برچسب</Badge>
-              <Badge tone={file ? "green" : "slate"}>{file ? "دیتاست انتخاب شد" : "بدون دیتاست"}</Badge>
-              <Badge tone="teal">آستانهٔ {threshold.toFixed(2)}</Badge>
+              <Badge tone="brand">{t("project.badgeLabels", { n: n(validLabels.length) })}</Badge>
+              <Badge tone={file ? "green" : "slate"}>
+                {file ? t("project.badgeDataset") : t("project.badgeNoDataset")}
+              </Badge>
+              <Badge tone="teal">{t("project.badgeThreshold", { n: threshold.toFixed(2) })}</Badge>
             </div>
             {error ? <Notice tone="rose">{error}</Notice> : null}
             {step ? <p className="mt-3 text-xs text-brand-600">{step}</p> : null}
             <Button onClick={submit} disabled={busy} className="mt-4 w-full" size="lg">
-              {busy ? "در حال ساخت…" : "ساخت پروژه"}
+              {busy ? t("project.creating") : t("project.create")}
             </Button>
           </Card>
         </div>

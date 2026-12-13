@@ -1,3 +1,5 @@
+import { getActiveLocale } from "./locale";
+import { translate } from "./messages";
 import type { User } from "./types";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010";
@@ -43,6 +45,7 @@ export function clearSession() {
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   const token = getToken();
+  headers.set("Accept-Language", getActiveLocale());
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -53,10 +56,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
       window.location.href = "/login";
     }
-    throw new ApiError(401, "نشست شما پایان یافته است.");
+    throw new ApiError(401, translate(getActiveLocale(), "api.sessionExpired"));
   }
   if (!response.ok) {
-    let message = "خطایی رخ داد.";
+    let message = translate(getActiveLocale(), "common.error");
     const text = await response.text();
     try {
       const parsed = JSON.parse(text);
@@ -73,9 +76,14 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 export async function downloadFile(path: string, filename: string) {
   const token = getToken();
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: {
+      "Accept-Language": getActiveLocale(),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
-  if (!response.ok) throw new ApiError(response.status, "خروجی آماده نشد.");
+  if (!response.ok) {
+    throw new ApiError(response.status, translate(getActiveLocale(), "api.downloadFailed"));
+  }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

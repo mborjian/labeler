@@ -1,28 +1,28 @@
-const FA_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+import type { Locale } from "./messages";
 
-export function faNum(value: number | string | null | undefined): string {
+export function formatNumber(
+  value: number | string | null | undefined,
+  locale: Locale,
+): string {
   if (value === null || value === undefined) return "—";
-  return String(value).replace(/\d/g, (digit) => FA_DIGITS[Number(digit)]);
+  const number = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(number)) return String(value);
+  return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(number);
 }
 
-export function percent(value: number): string {
-  return `${faNum(Math.round(value))}٪`;
+export function formatPercent(value: number, locale: Locale): string {
+  return `${formatNumber(Math.round(value), locale)}${locale === "fa" ? "٪" : "%"}`;
 }
 
-export function faDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined, locale: Locale): string {
   if (!iso) return "—";
-  try {
-    const formatter = new Intl.DateTimeFormat("fa-IR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-    const parts = formatter.formatToParts(new Date(iso));
-    const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-    return `${pick("day")} ${pick("month")} ${pick("year")}`.trim();
-  } catch {
-    return iso.slice(0, 10);
-  }
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-GB", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(parsed);
 }
 
 export function kappaTone(kappa: number | null | undefined): string {

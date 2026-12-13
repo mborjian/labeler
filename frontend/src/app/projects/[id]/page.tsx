@@ -7,23 +7,25 @@ import { ExportTab, GuidelineTab, LabelsTab, TeamTab } from "@/components/Projec
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, Field, Input, Notice, Progress, SectionTitle, Spinner, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
-import { faDate, faNum, kappaTone, percent } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { kappaTone } from "@/lib/format";
 import type { Phase, ProjectDetail } from "@/lib/types";
 
 type Tab = "overview" | "phases" | "labels" | "guideline" | "team" | "export";
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: "overview", label: "نمای کلی" },
-  { key: "phases", label: "فازها" },
-  { key: "labels", label: "برچسب‌ها" },
-  { key: "guideline", label: "راهنما" },
-  { key: "team", label: "برچسب‌زنان" },
-  { key: "export", label: "خروجی" },
+const TAB_KEYS: { key: Tab; label: "tabs.overview" | "tabs.phases" | "tabs.labels" | "tabs.guideline" | "tabs.team" | "tabs.export" }[] = [
+  { key: "overview", label: "tabs.overview" },
+  { key: "phases", label: "tabs.phases" },
+  { key: "labels", label: "tabs.labels" },
+  { key: "guideline", label: "tabs.guideline" },
+  { key: "team", label: "tabs.team" },
+  { key: "export", label: "tabs.export" },
 ];
 
 export default function ProjectPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
+  const { t, n, pct, date } = useI18n();
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [error, setError] = useState("");
@@ -33,9 +35,9 @@ export default function ProjectPage() {
       setProject(await api<ProjectDetail>(`/api/projects/${id}`));
       setError("");
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "پروژه نیامد.");
+      setError(problem instanceof Error ? problem.message : t("project.loadFailed"));
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     void reload();
@@ -43,7 +45,7 @@ export default function ProjectPage() {
 
   if (!project) {
     return (
-      <Shell title="پروژه">
+      <Shell title={t("project.fallbackTitle")}>
         {error ? <Notice tone="rose">{error}</Notice> : <Spinner />}
       </Shell>
     );
@@ -57,19 +59,19 @@ export default function ProjectPage() {
   return (
     <Shell
       title={project.name}
-      subtitle={project.description || "مدیریت داده، فازها، برچسب‌ها و خروجی"}
+      subtitle={project.description || t("project.fallbackSubtitle")}
       actions={
         <>
           <Badge tone={project.status === "completed" ? "green" : "brand"}>
-            {project.status === "completed" ? "پایان‌یافته" : "در جریان"}
+            {project.status === "completed" ? t("status.completed") : t("status.running")}
           </Badge>
-          <Badge tone="teal">آستانهٔ کاپا {faNum(project.kappa_threshold.toFixed(2))}</Badge>
-          {project.blind_mode ? <Badge tone="amber">حالت کور</Badge> : null}
+          <Badge tone="teal">{t("project.kappaThresholdBadge", { n: project.kappa_threshold.toFixed(2) })}</Badge>
+          {project.blind_mode ? <Badge tone="amber">{t("project.blindBadge")}</Badge> : null}
         </>
       }
     >
       <div className="mb-6 flex flex-wrap gap-1 rounded-3xl border border-white/70 bg-white/70 p-1.5 backdrop-blur">
-        {TABS.map((item) => (
+        {TAB_KEYS.map((item) => (
           <button
             key={item.key}
             onClick={() => setTab(item.key)}
@@ -77,7 +79,7 @@ export default function ProjectPage() {
               tab === item.key ? "bg-gradient-to-l from-brand-600 to-brand-500 text-white shadow" : "text-slate-500 hover:bg-slate-100"
             }`}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
@@ -85,15 +87,18 @@ export default function ProjectPage() {
       {tab === "overview" ? (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="کل داده" value={faNum(stats.items)} hint="آیتم‌های یکتا" />
-            <Stat label="برچسب‌خورده" value={faNum(stats.annotated)} tone="mint" hint={percent(progress)} />
-            <Stat label="باقی‌مانده" value={faNum(stats.remaining)} tone="amber" hint="در انتظار برچسب" />
-            <Stat label="کل داوری‌ها" value={faNum(stats.annotations)} tone="slate" hint="با احتساب هم‌پوشانی" />
+            <Stat label={t("project.statItems")} value={n(stats.items)} hint={t("project.statItemsHint")} />
+            <Stat label={t("project.statLabeled")} value={n(stats.annotated)} tone="mint" hint={pct(progress)} />
+            <Stat label={t("project.statRemaining")} value={n(stats.remaining)} tone="amber" hint={t("project.statRemainingHint")} />
+            <Stat label={t("project.statVotes")} value={n(stats.annotations)} tone="slate" hint={t("project.statVotesHint")} />
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
             <Card>
-              <SectionTitle title="پیشرفت برچسب‌زنی" hint={`${faNum(stats.annotated)} از ${faNum(stats.items)} آیتم`} />
+              <SectionTitle
+                title={t("project.progressTitle")}
+                hint={t("project.progressHint", { done: n(stats.annotated), total: n(stats.items) })}
+              />
               <Progress value={progress} tone="mint" className="h-3" />
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {stats.by_label.map((label) => (
@@ -103,7 +108,7 @@ export default function ProjectPage() {
                         <span className="size-2.5 rounded-full" style={{ backgroundColor: label.color }} />
                         {label.name}
                       </span>
-                      <span className="text-slate-500">{faNum(label.count)}</span>
+                      <span className="text-slate-500">{n(label.count)}</span>
                     </div>
                     <Progress
                       value={stats.annotations ? (label.count / stats.annotations) * 100 : 0}
@@ -115,7 +120,7 @@ export default function ProjectPage() {
             </Card>
 
             <Card>
-              <SectionTitle title="پیشنهاد گام بعد" hint="بر پایهٔ کاپای آخرین فاز بسته‌شده" />
+              <SectionTitle title={t("project.nextStepTitle")} hint={t("project.nextStepHint")} />
               {latestClosed?.advice ? (
                 <div className="space-y-3">
                   <Badge tone={latestClosed.kappa && latestClosed.kappa >= project.kappa_threshold ? "green" : "amber"}>
@@ -123,32 +128,32 @@ export default function ProjectPage() {
                   </Badge>
                   <p className="text-xs leading-6 text-slate-600">{latestClosed.advice.message}</p>
                   <div className="rounded-2xl bg-slate-50 p-3 text-[11px] text-slate-500">
-                    پیشنهاد: فاز {latestClosed.advice.mode === "single" ? "تک‌برچسب‌زن" : "هم‌پوشان"} با{" "}
-                    {faNum(latestClosed.advice.percent)}٪ داده
+                    {t("project.advicePhase", {
+                      mode: latestClosed.advice.mode === "single" ? t("mode.single") : t("mode.overlap"),
+                      percent: pct(latestClosed.advice.percent),
+                    })}
                   </div>
                   <Button variant="soft" className="w-full" onClick={() => setTab("phases")}>
-                    ساخت فاز بعد
+                    {t("project.makeNextPhase")}
                   </Button>
                 </div>
               ) : (
-                <p className="text-xs leading-6 text-slate-400">
-                  وقتی نخستین فاز هم‌پوشان کامل و بسته شود، نتیجهٔ کاپا و پیشنهاد گام بعد اینجا می‌آید.
-                </p>
+                <p className="text-xs leading-6 text-slate-400">{t("project.nextStepEmpty")}</p>
               )}
             </Card>
           </div>
 
           <div className="grid gap-5 xl:grid-cols-2">
             <Card>
-              <SectionTitle title="برچسب‌زنان" hint={`${faNum(project.annotators.length)} عضو`} />
+              <SectionTitle title={t("project.teamTitle")} hint={t("project.teamCount", { n: n(project.annotators.length) })} />
               {project.annotators.length === 0 ? (
-                <p className="text-xs text-slate-400">هنوز عضوی اضافه نشده است.</p>
+                <p className="text-xs text-slate-400">{t("project.teamEmpty")}</p>
               ) : (
                 <div className="space-y-2">
                   {stats.by_annotator.map((row) => (
                     <div key={row.id} className="flex items-center justify-between rounded-2xl border border-slate-100 px-3 py-2">
                       <span className="text-sm font-bold text-slate-700">{row.name}</span>
-                      <span className="text-xs text-slate-500">{faNum(row.count)} داوری</span>
+                      <span className="text-xs text-slate-500">{t("project.voteCount", { n: n(row.count) })}</span>
                     </div>
                   ))}
                 </div>
@@ -156,28 +161,30 @@ export default function ProjectPage() {
             </Card>
 
             <Card>
-              <SectionTitle title="فازها" hint="ترتیب اجرا و کاپا" />
+              <SectionTitle title={t("project.phasesTitle")} hint={t("project.phasesHint")} />
               {stats.phases.length === 0 ? (
-                <p className="text-xs text-slate-400">هنوز فازی ساخته نشده است.</p>
+                <p className="text-xs text-slate-400">{t("project.phasesEmpty")}</p>
               ) : (
                 <div className="space-y-2">
                   {stats.phases.map((phase) => (
                     <div key={phase.id} className="flex items-center justify-between rounded-2xl border border-slate-100 px-3 py-2">
                       <span className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                        فاز {faNum(phase.idx)}
+                        {t("phase.label", { n: n(phase.idx) })}
                         <Badge tone={phase.mode === "overlap" ? "amber" : "brand"}>
-                          {phase.mode === "overlap" ? "هم‌پوشان" : "تک‌نفره"}
+                          {phase.mode === "overlap" ? t("mode.overlap") : t("mode.singleShort")}
                         </Badge>
                       </span>
                       <span className="flex items-center gap-2">
                         {phase.kappa !== null ? (
-                          <span className={`chip ${kappaTone(phase.kappa)}`}>κ {faNum(phase.kappa.toFixed(2))}</span>
+                          <span className={`chip ${kappaTone(phase.kappa)}`}>κ {n(phase.kappa.toFixed(2))}</span>
                         ) : (
                           <span className="text-[11px] text-slate-400">
-                            {faNum(phase.completed)}/{faNum(phase.assignments)}
+                            {n(phase.completed)}/{n(phase.assignments)}
                           </span>
                         )}
-                        <span className="text-[11px] text-slate-400">{phase.status === "closed" ? "بسته" : "باز"}</span>
+                        <span className="text-[11px] text-slate-400">
+                          {phase.status === "closed" ? t("status.closedShort") : t("status.openShort")}
+                        </span>
                       </span>
                     </div>
                   ))}
@@ -198,6 +205,7 @@ export default function ProjectPage() {
 }
 
 function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+  const { t, n, pct, date } = useI18n();
   const [mode, setMode] = useState<"overlap" | "single">("overlap");
   const [share, setShare] = useState(10);
   const [people, setPeople] = useState<number[]>([]);
@@ -221,37 +229,40 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
         body: JSON.stringify({ mode, percent: share, annotator_ids: people }),
       });
       await reload();
-      setMessage("فاز ساخته شد و داده میان برچسب‌زنندگان پخش شد.");
+      setMessage(t("phases.created"));
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "ساخت فاز انجام نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("phases.createFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function close(phase: Phase) {
-    if (!window.confirm(`فاز ${phase.idx} بسته شود و کاپا حساب شود؟`)) return;
+    if (!window.confirm(t("phases.confirmClose", { n: n(phase.idx) }))) return;
     setBusy(true);
     try {
       const result = await api<Phase>(`/api/phases/${phase.id}/close`, { method: "POST" });
       await reload();
       setMessage(
-        `کاپا: ${result.kappa === null ? "نامشخص" : result.kappa.toFixed(2)} — ${result.advice?.message ?? ""}`,
+        t("phases.kappaResult", {
+          value: result.kappa === null ? t("phases.unknown") : n(result.kappa.toFixed(2)),
+          message: result.advice?.message ?? "",
+        }),
       );
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "بستن فاز انجام نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("phases.closeFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function remove(phase: Phase) {
-    if (!window.confirm(`فاز ${phase.idx} حذف شود؟`)) return;
+    if (!window.confirm(t("phases.confirmDelete", { n: n(phase.idx) }))) return;
     try {
       await api(`/api/phases/${phase.id}`, { method: "DELETE" });
       await reload();
     } catch (problem) {
-      setMessage(problem instanceof Error ? problem.message : "حذف انجام نشد.");
+      setMessage(problem instanceof Error ? problem.message : t("phases.deleteFailed"));
     }
   }
 
@@ -263,22 +274,22 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-brand-700">
-                  نتیجهٔ فاز {faNum(lastClosed.idx)} — {lastClosed.kappa_label}
+                  {t("phases.resultTitle", { n: n(lastClosed.idx), label: lastClosed.kappa_label })}
                 </p>
-                <p className="mt-1 text-3xl font-black text-slate-900">κ = {faNum(lastClosed.kappa.toFixed(2))}</p>
+                <p className="mt-1 text-3xl font-black text-slate-900">κ = {n(lastClosed.kappa.toFixed(2))}</p>
               </div>
               <div className="max-w-md text-[11px] leading-6 text-slate-600">{lastClosed.proposal}</div>
             </div>
             {lastClosed.advice ? (
               <div className="mt-4 rounded-2xl bg-white/80 p-3 text-[11px] leading-6 text-slate-600">
-                <b className="text-brand-700">پیشنهاد: </b>
+                <b className="text-brand-700">{t("phases.suggestion")}</b>
                 {lastClosed.advice.message}
               </div>
             ) : null}
             {lastClosed.guideline_changed ? (
-              <p className="mt-2 text-[11px] text-emerald-700">راهنما پس از این فاز به‌روز شده است.</p>
+              <p className="mt-2 text-[11px] text-emerald-700">{t("phases.guidelineUpdated")}</p>
             ) : (
-              <p className="mt-2 text-[11px] text-amber-700">اگر کاپا پایین است، نخست راهنما را به‌روز کنید.</p>
+              <p className="mt-2 text-[11px] text-amber-700">{t("phases.guidelineTip")}</p>
             )}
           </Card>
         ) : null}
@@ -286,7 +297,7 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
         {message ? <Notice tone="brand">{message}</Notice> : null}
 
         {phases.length === 0 ? (
-          <Empty title="فازی ساخته نشده" hint="فاز نخست را با حالت هم‌پوشان و ۱۰٪ داده بسازید تا کاپا سنجیده شود." />
+          <Empty title={t("phases.emptyTitle")} hint={t("phases.emptyHint")} />
         ) : (
           phases.map((phase) => {
             const progress = phase.assignments ? (phase.completed / phase.assignments) * 100 : 0;
@@ -295,29 +306,36 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-black text-slate-900">فاز {faNum(phase.idx)}</h3>
-                      <ModeBadge sourceMode={phase.mode} />
+                      <h3 className="text-base font-black text-slate-900">{t("phase.label", { n: n(phase.idx) })}</h3>
+                      <ModeBadge mode={phase.mode} />
                       <Badge tone={phase.status === "closed" ? "slate" : "green"}>
-                        {phase.status === "closed" ? "بسته‌شده" : "باز"}
+                        {phase.status === "closed" ? t("status.closedShort") : t("status.openShort")}
                       </Badge>
                       {phase.kappa !== null ? (
-                        <span className={`chip ${kappaTone(phase.kappa)}`}>کاپا {faNum(phase.kappa.toFixed(2))}</span>
+                        <span className={`chip ${kappaTone(phase.kappa)}`}>
+                          {t("dashboard.kappa", { n: n(phase.kappa.toFixed(2)) })}
+                        </span>
                       ) : null}
                     </div>
                     <p className="mt-2 text-[11px] text-slate-400">
-                      {faNum(phase.items)} آیتم · {faNum(phase.assignments)} کار · {percent(phase.percent)} داده · راهنمای نسخهٔ{" "}
-                      {faNum(phase.guideline_version)} · {faDate(phase.created_at)}
+                      {t("phases.meta", {
+                        items: n(phase.items),
+                        assignments: n(phase.assignments),
+                        percent: pct(phase.percent),
+                        version: n(phase.guideline_version),
+                        date: date(phase.created_at),
+                      })}
                     </p>
                   </div>
                   <div className="flex gap-2">
                     {phase.status === "open" ? (
                       <Button size="sm" onClick={() => void close(phase)} disabled={busy}>
-                        بستن و محاسبهٔ کاپا
+                        {t("phases.closeAndCompute")}
                       </Button>
                     ) : null}
                     {phase.completed === 0 ? (
                       <Button size="sm" variant="danger" onClick={() => void remove(phase)}>
-                        حذف
+                        {t("common.delete")}
                       </Button>
                     ) : null}
                   </div>
@@ -326,7 +344,7 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
                 <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500">
                   {phase.annotators.map((person) => (
                     <span key={person.user_id} className="rounded-xl bg-slate-50 px-2 py-1">
-                      {person.name}: {faNum(person.done)}/{faNum(person.total)}
+                      {t("phases.perAnnotator", { name: person.name, done: n(person.done), total: n(person.total) })}
                     </span>
                   ))}
                 </div>
@@ -341,14 +359,14 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
 
       <div className="space-y-5">
         <Card>
-          <SectionTitle title="فاز تازه" hint="دادهٔ بدون برچسب به‌صورت تصادفی و متوازن پخش می‌شود." />
+          <SectionTitle title={t("phases.newTitle")} hint={t("phases.newHint")} />
           <div className="space-y-4">
             <div>
-              <span className="label">حالت فاز</span>
+              <span className="label">{t("phases.modeLabel")}</span>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { key: "overlap", title: "هم‌پوشان", hint: "همه، همه را می‌زنند" },
-                  { key: "single", title: "تک‌برچسب‌زن", hint: "هر آیتم یک نفر" },
+                  { key: "overlap", title: t("mode.overlap"), hint: t("phases.overlapHint") },
+                  { key: "single", title: t("mode.single"), hint: t("phases.singleHint") },
                 ].map((option) => (
                   <button
                     key={option.key}
@@ -357,7 +375,7 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
                       setMode(option.key as "overlap" | "single");
                       setShare(option.key === "overlap" ? 10 : 100);
                     }}
-                    className={`rounded-2xl border px-3 py-3 text-right transition ${
+                    className={`rounded-2xl border px-3 py-3 text-start transition ${
                       mode === option.key ? "border-brand-300 bg-brand-50" : "border-slate-100 hover:border-slate-200"
                     }`}
                   >
@@ -367,14 +385,14 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
                 ))}
               </div>
             </div>
-            <Field label="درصد دادهٔ این فاز" hint="نسبت به کل آیتم‌های پروژه">
+            <Field label={t("phases.shareLabel")} hint={t("phases.shareHint")}>
               <Input type="number" min={1} max={100} value={share} onChange={(event) => setShare(Number(event.target.value))} />
             </Field>
             <div>
-              <span className="label">برچسب‌زنندگان</span>
+              <span className="label">{t("phases.annotatorsLabel")}</span>
               <div className="space-y-2">
                 {project.annotators.length === 0 ? (
-                  <Notice tone="amber">نخست از تب «برچسب‌زنان» عضو اضافه کنید.</Notice>
+                  <Notice tone="amber">{t("phases.addMembersFirst")}</Notice>
                 ) : (
                   project.annotators.map((person) => {
                     const active = people.includes(person.id);
@@ -396,22 +414,19 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
               </div>
             </div>
             <Button className="w-full" onClick={() => void create()} disabled={busy || people.length < (mode === "overlap" ? 2 : 1)}>
-              {busy ? "در حال ساخت…" : "ساخت فاز و توزیع داده"}
+              {busy ? t("project.creating") : t("phases.createAndDistribute")}
             </Button>
-            <p className="text-[11px] leading-6 text-slate-400">
-              کاپا در پایان فاز از آیتم‌های مشترک محاسبه می‌شود. برای دو نفر کاپای کوهن و برای بیش از دو نفر کاپای فلایس
-              به کار می‌رود.
-            </p>
+            <p className="text-[11px] leading-6 text-slate-400">{t("phases.kappaNote")}</p>
           </div>
         </Card>
 
         <Card>
-          <SectionTitle title="قواعد پخش داده" />
+          <SectionTitle title={t("phases.rulesTitle")} />
           <ul className="space-y-2 text-[11px] leading-6 text-slate-500">
-            <li>• آیتم‌ها پیش از توزیع تصادفی می‌شوند تا ترتیب، سوگیری نسازد.</li>
-            <li>• از هر منبع به‌نسبت در صف هر برچسب‌زن می‌آید.</li>
-            <li>• آیتم برچسب‌خورده در فاز بعد دوباره پخش نمی‌شود.</li>
-            <li>• در حالت کور، نام منبع و تاریخ به برچسب‌زن نشان داده نمی‌شود.</li>
+            <li>• {t("phases.rule1")}</li>
+            <li>• {t("phases.rule2")}</li>
+            <li>• {t("phases.rule3")}</li>
+            <li>• {t("phases.rule4")}</li>
           </ul>
         </Card>
       </div>
@@ -419,10 +434,11 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
   );
 }
 
-function ModeBadge({ sourceMode }: { sourceMode: string }) {
+function ModeBadge({ mode }: { mode: string }) {
+  const { t } = useI18n();
   return (
-    <Badge tone={sourceMode === "overlap" ? "amber" : "brand"}>
-      {sourceMode === "overlap" ? "هم‌پوشان" : "تک‌برچسب‌زن"}
+    <Badge tone={mode === "overlap" ? "amber" : "brand"}>
+      {mode === "overlap" ? t("mode.overlap") : t("mode.single")}
     </Badge>
   );
 }
