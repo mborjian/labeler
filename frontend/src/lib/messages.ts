@@ -27,21 +27,11 @@ export const en = {
   "api.sessionExpired": "Your session has ended.",
   "api.downloadFailed": "The export was not ready.",
 
-  "login.heroTitle1": "Spread the data fairly,",
-  "login.heroTitle2": "measure agreement in numbers.",
-  "login.heroBody":
-    "Create a project, invite annotators, run overlapping phases and read the kappa of each phase. The tool suggests the next phase.",
-  "login.feature1": "Random distribution",
-  "login.feature2": "Cohen and Fleiss kappa",
-  "login.feature3": "Balanced export",
-  "login.title": "Sign in",
-  "login.body": "Enter the username and password your admin created for you.",
   "login.username": "Username",
   "login.password": "Password",
   "login.submit": "Sign in",
   "login.submitting": "Signing in…",
   "login.failed": "Sign in failed.",
-  "login.footer": "No account? Ask the project admin to create an annotator account for you.",
 
   "dashboard.myWorkTitle": "My work",
   "dashboard.myWorkSubtitle": "Phases assigned to you.",
@@ -379,21 +369,11 @@ export const fa: Record<MessageKey, string> = {
   "api.sessionExpired": "نشست شما پایان یافته است.",
   "api.downloadFailed": "خروجی آماده نشد.",
 
-  "login.heroTitle1": "داده را منصفانه پخش کن،",
-  "login.heroTitle2": "توافق را با عدد بسنج.",
-  "login.heroBody":
-    "پروژه بساز، برچسب‌زنندگان را دعوت کن، فازهای هم‌پوشان اجرا کن و کاپای هر فاز را ببین. پیشنهاد فاز بعد را خود سامانه می‌دهد.",
-  "login.feature1": "توزیع تصادفی",
-  "login.feature2": "کاپای کوهن و فلایس",
-  "login.feature3": "خروجی متوازن",
-  "login.title": "ورود به حساب",
-  "login.body": "نام کاربری و گذرواژه‌ای را وارد کنید که مدیر برای شما ساخته است.",
   "login.username": "نام کاربری",
   "login.password": "گذرواژه",
   "login.submit": "ورود",
   "login.submitting": "در حال ورود…",
   "login.failed": "ورود انجام نشد.",
-  "login.footer": "اگر حساب ندارید، از مدیر پروژه بخواهید برای شما برچسب‌زن بسازد.",
 
   "dashboard.myWorkTitle": "کارهای من",
   "dashboard.myWorkSubtitle": "فازهایی که برای شما تعیین شده است.",
