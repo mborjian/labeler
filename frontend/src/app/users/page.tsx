@@ -73,7 +73,7 @@ export default function UsersPage() {
   }
 
   return (
-    <Shell title={t("users.title")} subtitle={t("users.subtitle")}>
+    <Shell title={t("users.title")}>
       <div className="grid gap-5 xl:grid-cols-[1.7fr_1fr]">
         <Card className="overflow-x-auto">
           <SectionTitle title={t("users.listTitle")} hint={t("users.count", { n: n(users.length) })} />

@@ -6,6 +6,7 @@ export const en = {
   "nav.newProject": "New project",
   "nav.annotators": "Annotators",
   "nav.myWork": "My work",
+  "nav.profile": "Profile",
 
   "role.admin": "Project admin",
   "role.annotator": "Annotator",
@@ -13,6 +14,7 @@ export const en = {
   "common.loading": "Loading…",
   "common.redirecting": "Redirecting…",
   "common.save": "Save",
+  "common.saving": "Saving…",
   "common.delete": "Delete",
   "common.close": "Close",
   "common.signOut": "Sign out",
@@ -32,8 +34,22 @@ export const en = {
   "login.submitting": "Signing in…",
   "login.failed": "Sign in failed.",
 
+  "profile.title": "My profile",
+  "profile.accountTitle": "Account",
+  "profile.accountHint": "Your username stays as it is.",
+  "profile.username": "Username",
+  "profile.displayName": "Display name",
+  "profile.saved": "Saved.",
+  "profile.saveFailed": "Not saved.",
+  "profile.passwordTitle": "Password",
+  "profile.passwordHint": "The other sessions of this account end after the change.",
+  "profile.currentPassword": "Current password",
+  "profile.newPassword": "New password",
+  "profile.changePassword": "Change password",
+  "profile.passwordChanged": "The password changed.",
+  "profile.passwordFailed": "The password was not changed.",
+
   "dashboard.myWorkTitle": "My work",
-  "dashboard.myWorkSubtitle": "Phases assigned to you.",
   "dashboard.loadFailed": "The dashboard did not load.",
   "dashboard.noWorkTitle": "No work right now",
   "dashboard.noWorkHint": "When the admin creates a new phase, it shows up here.",
@@ -41,7 +57,6 @@ export const en = {
   "dashboard.continueLabeling": "Continue labeling",
   "dashboard.reviewPhase": "Review phase",
   "dashboard.greeting": "Hello {name}",
-  "dashboard.subtitle": "Projects, labeled data and the remainder at a glance.",
   "dashboard.newProject": "New project",
   "dashboard.statProjects": "Projects",
   "dashboard.statProjectsHint": "All active projects",
@@ -73,7 +88,6 @@ export const en = {
   "phase.label": "Phase {n}",
 
   "users.title": "Annotators",
-  "users.subtitle": "Create accounts, grant access and see the state of each annotator.",
   "users.loadFailed": "The user list did not load.",
   "users.created": "Account created.",
   "users.createFailed": "The account was not created.",
@@ -105,7 +119,6 @@ export const en = {
   "users.create": "Create account",
 
   "work.title": "My work",
-  "work.subtitle": "Hello {name}; your open phases and progress are here.",
   "work.loadFailed": "The work list did not load.",
   "work.guidelineMissing": "No guideline saved.",
   "work.guidelineFailed": "The guideline did not load.",
@@ -147,8 +160,6 @@ export const en = {
   "session.guidelineTitle": "Labeling guideline — version {n}",
 
   "project.newTitle": "New project",
-  "project.newSubtitle":
-    "Set the project details, the labels and the guideline, then upload the raw dataset.",
   "project.nameRequired": "Enter a project name.",
   "project.labelRequired": "Define at least one label.",
   "project.createFailed": "The project was not created.",
@@ -199,7 +210,6 @@ export const en = {
 
   "project.loadFailed": "The project did not load.",
   "project.fallbackTitle": "Project",
-  "project.fallbackSubtitle": "Data, phases, labels and export",
   "project.kappaThresholdBadge": "Kappa threshold {n}",
   "project.blindBadge": "Blind mode",
 
@@ -347,6 +357,7 @@ export const fa: Record<MessageKey, string> = {
   "nav.newProject": "پروژهٔ تازه",
   "nav.annotators": "برچسب‌زنندگان",
   "nav.myWork": "کارهای من",
+  "nav.profile": "پروفایل",
 
   "role.admin": "مدیر پروژه",
   "role.annotator": "برچسب‌زن",
@@ -354,6 +365,7 @@ export const fa: Record<MessageKey, string> = {
   "common.loading": "در حال بارگذاری…",
   "common.redirecting": "در حال انتقال…",
   "common.save": "ذخیره",
+  "common.saving": "در حال ذخیره…",
   "common.delete": "حذف",
   "common.close": "بستن",
   "common.signOut": "خروج از حساب",
@@ -373,8 +385,22 @@ export const fa: Record<MessageKey, string> = {
   "login.submitting": "در حال ورود…",
   "login.failed": "ورود انجام نشد.",
 
+  "profile.title": "پروفایل من",
+  "profile.accountTitle": "حساب کاربری",
+  "profile.accountHint": "نام کاربری تغییر نمی‌کند.",
+  "profile.username": "نام کاربری",
+  "profile.displayName": "نام نمایشی",
+  "profile.saved": "ذخیره شد.",
+  "profile.saveFailed": "ذخیره نشد.",
+  "profile.passwordTitle": "گذرواژه",
+  "profile.passwordHint": "پس از تغییر، نشست‌های دیگر این حساب بسته می‌شوند.",
+  "profile.currentPassword": "گذرواژهٔ کنونی",
+  "profile.newPassword": "گذرواژهٔ تازه",
+  "profile.changePassword": "تغییر گذرواژه",
+  "profile.passwordChanged": "گذرواژه عوض شد.",
+  "profile.passwordFailed": "تغییر گذرواژه انجام نشد.",
+
   "dashboard.myWorkTitle": "کارهای من",
-  "dashboard.myWorkSubtitle": "فازهایی که برای شما تعیین شده است.",
   "dashboard.loadFailed": "بارگذاری نشد.",
   "dashboard.noWorkTitle": "فعلاً کاری ندارید",
   "dashboard.noWorkHint": "وقتی مدیر فاز تازه‌ای بسازد، اینجا نمایش داده می‌شود.",
@@ -382,7 +408,6 @@ export const fa: Record<MessageKey, string> = {
   "dashboard.continueLabeling": "ادامهٔ برچسب‌زنی",
   "dashboard.reviewPhase": "مرور فاز",
   "dashboard.greeting": "سلام {name}",
-  "dashboard.subtitle": "وضعیت پروژه‌ها، داده‌های برچسب‌خورده و باقی‌مانده در یک نگاه.",
   "dashboard.newProject": "پروژهٔ تازه",
   "dashboard.statProjects": "پروژه‌ها",
   "dashboard.statProjectsHint": "همهٔ پروژه‌های فعال",
@@ -415,7 +440,6 @@ export const fa: Record<MessageKey, string> = {
   "phase.label": "فاز {n}",
 
   "users.title": "برچسب‌زنندگان",
-  "users.subtitle": "حساب بسازید، دسترسی بدهید و وضعیت هر برچسب‌زن را ببینید.",
   "users.loadFailed": "فهرست کاربران نیامد.",
   "users.created": "حساب ساخته شد.",
   "users.createFailed": "ساخت حساب انجام نشد.",
@@ -447,7 +471,6 @@ export const fa: Record<MessageKey, string> = {
   "users.create": "ساخت حساب",
 
   "work.title": "کارهای من",
-  "work.subtitle": "سلام {name}؛ فازهای باز و پیشرفت شما اینجاست.",
   "work.loadFailed": "فهرست کارها نیامد.",
   "work.guidelineMissing": "راهنمایی ثبت نشده است.",
   "work.guidelineFailed": "راهنما نیامد.",
@@ -489,8 +512,6 @@ export const fa: Record<MessageKey, string> = {
   "session.guidelineTitle": "راهنمای برچسب‌زنی — نسخهٔ {n}",
 
   "project.newTitle": "پروژهٔ تازه",
-  "project.newSubtitle":
-    "مشخصات پروژه، برچسب‌ها و راهنمای برچسب‌زنی را تعیین کنید و دیتاست خام را بارگذاری کنید.",
   "project.nameRequired": "نام پروژه را بنویسید.",
   "project.labelRequired": "دست‌کم یک برچسب تعریف کنید.",
   "project.createFailed": "ساخت پروژه انجام نشد.",
@@ -541,7 +562,6 @@ export const fa: Record<MessageKey, string> = {
 
   "project.loadFailed": "پروژه نیامد.",
   "project.fallbackTitle": "پروژه",
-  "project.fallbackSubtitle": "مدیریت داده، فازها، برچسب‌ها و خروجی",
   "project.kappaThresholdBadge": "آستانهٔ کاپا {n}",
   "project.blindBadge": "حالت کور",
 

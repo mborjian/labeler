@@ -6,12 +6,10 @@ import { useEffect, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, Notice, Progress, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import type { ProjectDetail, WorkPhase } from "@/lib/types";
 
 export default function WorkPage() {
-  const { user } = useAuth();
   const { t, n, pct } = useI18n();
   const [rows, setRows] = useState<WorkPhase[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,10 +37,7 @@ export default function WorkPage() {
   }
 
   return (
-    <Shell
-      title={t("work.title")}
-      subtitle={t("work.subtitle", { name: user?.name ?? "" })}
-    >
+    <Shell title={t("work.title")}>
       {loading ? <Spinner /> : null}
       {error ? <Notice tone="rose">{error}</Notice> : null}
 

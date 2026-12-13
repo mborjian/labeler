@@ -97,7 +97,7 @@ export default function NewProjectPage() {
   }
 
   return (
-    <Shell title={t("project.newTitle")} subtitle={t("project.newSubtitle")}>
+    <Shell title={t("project.newTitle")}>
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <div className="space-y-5">
           <Card>

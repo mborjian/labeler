@@ -59,7 +59,7 @@ export default function ProjectPage() {
   return (
     <Shell
       title={project.name}
-      subtitle={project.description || t("project.fallbackSubtitle")}
+      subtitle={project.description || undefined}
       actions={
         <>
           <Badge tone={project.status === "completed" ? "green" : "brand"}>

@@ -38,7 +38,7 @@ export default function DashboardPage() {
 
   if (user?.role !== "admin") {
     return (
-      <Shell title={t("dashboard.myWorkTitle")} subtitle={t("dashboard.myWorkSubtitle")}>
+      <Shell title={t("dashboard.myWorkTitle")}>
         {loading ? <Spinner /> : null}
         {error ? <Notice tone="rose">{error}</Notice> : null}
         {!loading && work.length === 0 ? (
@@ -89,7 +89,6 @@ export default function DashboardPage() {
   return (
     <Shell
       title={t("dashboard.greeting", { name: user.name })}
-      subtitle={t("dashboard.subtitle")}
       actions={
         <Link href="/projects/new">
           <Button>{t("dashboard.newProject")}</Button>

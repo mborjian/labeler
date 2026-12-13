@@ -102,10 +102,12 @@ export function Shell({
           </nav>
         </div>
         <div className="rounded-2xl bg-slate-50 p-3">
-          <p className="text-xs font-bold text-slate-700">{user?.name}</p>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            {user?.role === "admin" ? t("role.admin") : t("role.annotator")}
-          </p>
+          <Link href="/profile" className="block transition hover:text-brand-600">
+            <p className="text-xs font-bold text-slate-700">{user?.name}</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {user?.role === "admin" ? t("role.admin") : t("role.annotator")}
+            </p>
+          </Link>
           <div className="mt-3 flex items-center justify-between gap-2">
             <button
               onClick={() => void signOut()}
@@ -158,6 +160,16 @@ export function Shell({
             </Link>
           );
         })}
+        <Link
+          href="/profile"
+          className={cn(
+            "flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-bold transition",
+            pathname === "/profile" ? "bg-brand-50 text-brand-700" : "text-slate-500",
+          )}
+        >
+          <span className="text-base">◎</span>
+          {t("nav.profile")}
+        </Link>
       </nav>
     </div>
   );
