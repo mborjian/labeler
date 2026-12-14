@@ -342,7 +342,7 @@ def set_annotators(project_id: int, body: MembersIn, admin: User = Depends(requi
     db.query(ProjectMember).filter(ProjectMember.project_id == project_id).delete()
     for user_id in body.user_ids:
         user = db.get(User, user_id)
-        if user and user.role == "annotator":
+        if user and user.role in ("annotator", "admin"):
             db.add(ProjectMember(project_id=project_id, user_id=user_id))
     db.commit()
     return project_payload(db, project)

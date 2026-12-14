@@ -36,8 +36,6 @@ def progress_of(db: Session, phase_id: int, user_id: int) -> dict:
 @router.get("/work")
 def my_work(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Return the user's phases with progress."""
-    if user.role == "admin":
-        return []
     rows = db.query(Phase).join(PhaseAnnotator, PhaseAnnotator.phase_id == Phase.id).filter(
         PhaseAnnotator.user_id == user.id).order_by(Phase.id.desc()).all()
     result = []

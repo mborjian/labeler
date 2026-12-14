@@ -73,7 +73,7 @@ export function Shell({
   const { user, signOut } = useAuth();
   const { t } = useI18n();
   const pathname = usePathname();
-  const links = user?.role === "admin" ? ADMIN_LINKS : WORKER_LINKS;
+  const links = user?.role === "admin" ? [...ADMIN_LINKS, ...WORKER_LINKS] : WORKER_LINKS;
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1500px] gap-6 px-4 py-5 lg:px-8">

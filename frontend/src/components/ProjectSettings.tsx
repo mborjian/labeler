@@ -217,7 +217,7 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
 
   useEffect(() => {
     api<User[]>("/api/users")
-      .then((rows) => setUsers(rows.filter((row) => row.role === "annotator")))
+      .then(setUsers)
       .catch(() => setUsers([]));
   }, []);
 
@@ -239,7 +239,7 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
       await api("/api/users", { method: "POST", body: JSON.stringify(form) });
       setForm({ username: "", name: "", password: "" });
       const rows = await api<User[]>("/api/users");
-      setUsers(rows.filter((row) => row.role === "annotator"));
+      setUsers(rows);
       setMessage(t("team.created"));
     } catch (problem) {
       setMessage(problem instanceof Error ? problem.message : t("team.createFailed"));
