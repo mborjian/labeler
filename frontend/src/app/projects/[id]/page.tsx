@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ExportTab, GuidelineTab, LabelsTab, TeamTab } from "@/components/ProjectSettings";
 import { Shell } from "@/components/Shell";
-import { Badge, Button, Card, Empty, Field, Input, Notice, Progress, SectionTitle, Spinner, Stat } from "@/components/ui";
+import { Badge, Button, Card, Empty, Field, Input, Notice, Progress, SectionTitle, Select, Spinner, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { kappaTone } from "@/lib/format";
@@ -212,6 +212,9 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastClosed, setLastClosed] = useState<Phase | null>(null);
+  const [removing, setRemoving] = useState<{ phase: Phase; person: Phase["annotators"][number] } | null>(null);
+  const [transferTo, setTransferTo] = useState("");
+  const [addingTo, setAddingTo] = useState<number | null>(null);
 
   useEffect(() => {
     const closed = project.stats.phases.filter((phase) => phase.status === "closed");
@@ -264,6 +267,44 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
     } catch (problem) {
       setMessage(problem instanceof Error ? problem.message : t("phases.deleteFailed"));
     }
+  }
+
+  async function addAnnotator(phase: Phase, userId: number) {
+    try {
+      await api(`/api/phases/${phase.id}/annotators`, {
+        method: "POST",
+        body: JSON.stringify({ user_id: userId }),
+      });
+      await reload();
+      setAddingTo(null);
+      setMessage(t("phases.annotatorAdded"));
+    } catch (problem) {
+      setMessage(problem instanceof Error ? problem.message : t("phases.annotatorAddFailed"));
+    }
+  }
+
+  async function removeAnnotator(phase: Phase, person: Phase["annotators"][number], strategy: "delete" | "transfer") {
+    const query = new URLSearchParams({ strategy });
+    if (strategy === "transfer") query.set("transfer_to", transferTo);
+    try {
+      await api(`/api/phases/${phase.id}/annotators/${person.user_id}?${query.toString()}`, { method: "DELETE" });
+      await reload();
+      setRemoving(null);
+      setTransferTo("");
+      setMessage(t("phases.annotatorRemoved"));
+    } catch (problem) {
+      setMessage(problem instanceof Error ? problem.message : t("phases.annotatorRemoveFailed"));
+    }
+  }
+
+  function startRemove(phase: Phase, person: Phase["annotators"][number]) {
+    if (person.done === 0) {
+      if (!window.confirm(t("phases.confirmRemoveAnnotator", { name: person.name, n: n(phase.idx) }))) return;
+      void removeAnnotator(phase, person, "delete");
+      return;
+    }
+    setTransferTo("");
+    setRemoving({ phase, person });
   }
 
   return (
@@ -333,20 +374,58 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
                         {t("phases.closeAndCompute")}
                       </Button>
                     ) : null}
-                    {phase.completed === 0 ? (
-                      <Button size="sm" variant="danger" onClick={() => void remove(phase)}>
-                        {t("common.delete")}
-                      </Button>
-                    ) : null}
+                    <Button size="sm" variant="danger" onClick={() => void remove(phase)}>
+                      {t("common.delete")}
+                    </Button>
                   </div>
                 </div>
                 <Progress value={progress} className="mt-4" tone={phase.status === "closed" ? "brand" : "mint"} />
-                <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500">
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
                   {phase.annotators.map((person) => (
-                    <span key={person.user_id} className="rounded-xl bg-slate-50 px-2 py-1">
+                    <span key={person.user_id} className="flex items-center gap-1 rounded-xl bg-slate-50 px-2 py-1">
                       {t("phases.perAnnotator", { name: person.name, done: n(person.done), total: n(person.total) })}
+                      <button
+                        type="button"
+                        onClick={() => startRemove(phase, person)}
+                        className="ms-1 font-bold text-rose-500 hover:text-rose-700"
+                        aria-label={t("phases.removeAnnotator")}
+                      >
+                        ×
+                      </button>
                     </span>
                   ))}
+                </div>
+                <div className="mt-2">
+                  {addingTo === phase.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {project.annotators
+                        .filter((member) => !phase.annotators.some((person) => person.user_id === member.id))
+                        .map((member) => (
+                          <button
+                            key={member.id}
+                            type="button"
+                            onClick={() => void addAnnotator(phase, member.id)}
+                            className="rounded-xl border border-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600 hover:border-brand-200 hover:text-brand-700"
+                          >
+                            {member.name}
+                          </button>
+                        ))}
+                      {project.annotators.every((member) => phase.annotators.some((person) => person.user_id === member.id)) ? (
+                        <span className="text-[11px] text-slate-400">{t("phases.noMoreMembers")}</span>
+                      ) : null}
+                      <Button size="sm" variant="ghost" onClick={() => setAddingTo(null)}>
+                        {t("common.close")}
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setAddingTo(phase.id)}
+                      className="text-[11px] font-bold text-brand-600 hover:underline"
+                    >
+                      + {t("phases.addAnnotator")}
+                    </button>
+                  )}
                 </div>
                 {phase.proposal ? (
                   <p className="mt-3 rounded-2xl bg-slate-50 p-3 text-[11px] leading-6 text-slate-600">{phase.proposal}</p>
@@ -430,6 +509,43 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
           </ul>
         </Card>
       </div>
+
+      {removing ? (
+        <div className="fixed inset-0 z-40 grid place-items-center bg-slate-900/30 p-4 backdrop-blur-sm">
+          <Card className="w-full max-w-md">
+            <p className="text-sm font-black text-slate-900">
+              {t("phases.removeAnnotatorTitle", { name: removing.person.name, n: n(removing.phase.idx) })}
+            </p>
+            <p className="mt-2 text-xs leading-6 text-slate-600">
+              {t("phases.removeAnnotatorBody", { name: removing.person.name, count: n(removing.person.done) })}
+            </p>
+            <div className="mt-4">
+              <span className="label">{t("phases.transferTo")}</span>
+              <Select value={transferTo} onChange={(event) => setTransferTo(event.target.value)}>
+                <option value="">{t("phases.pickTransferTarget")}</option>
+                {removing.phase.annotators
+                  .filter((person) => person.user_id !== removing.person.user_id)
+                  .map((person) => (
+                    <option key={person.user_id} value={person.user_id}>
+                      {person.name}
+                    </option>
+                  ))}
+              </Select>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="sm" variant="danger" onClick={() => void removeAnnotator(removing.phase, removing.person, "delete")}>
+                {t("phases.deleteLabels")}
+              </Button>
+              <Button size="sm" onClick={() => void removeAnnotator(removing.phase, removing.person, "transfer")} disabled={!transferTo}>
+                {t("phases.transferLabels")}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setRemoving(null)}>
+                {t("common.close")}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }

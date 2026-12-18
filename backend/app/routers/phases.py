@@ -3,6 +3,7 @@
 import random
 from collections import defaultdict
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -24,6 +25,10 @@ class PhaseIn(BaseModel):
     mode: str = "overlap"
     percent: float = 10
     annotator_ids: list[int]
+
+
+class PhaseAnnotatorIn(BaseModel):
+    user_id: int
 
 
 def pick_fresh_items(db: Session, project_id: int, wanted: int):
@@ -165,14 +170,85 @@ def close_phase(phase_id: int, admin: User = Depends(require_admin),
 @router.delete("/phases/{phase_id}")
 def delete_phase(phase_id: int, admin: User = Depends(require_admin),
                  db: Session = Depends(get_db)):
-    """Delete a phase that has no annotations."""
+    """Delete a phase with its labels and renumber the later phases."""
     phase = db.get(Phase, phase_id)
     if not phase:
         raise HTTPException(404, t("phase.notFound"))
-    used = db.query(func.count(Annotation.id)).filter(Annotation.phase_id == phase_id).scalar() or 0
-    if used:
-        raise HTTPException(409, t("phase.hasAnnotations"))
+    project_id = phase.project_id
+    db.query(Annotation).filter(Annotation.phase_id == phase_id).delete()
     db.query(Assignment).filter(Assignment.phase_id == phase_id).delete()
+    db.query(PhaseAnnotator).filter(PhaseAnnotator.phase_id == phase_id).delete()
     db.delete(phase)
+    db.flush()
+    later = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx).all()
+    for index, row in enumerate(later, start=1):
+        row.idx = index
     db.commit()
     return {"ok": True}
+
+
+@router.post("/phases/{phase_id}/annotators")
+def add_phase_annotator(phase_id: int, body: PhaseAnnotatorIn,
+                        admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Add a project member to a phase and assign the phase items to them."""
+    phase = db.get(Phase, phase_id)
+    if not phase:
+        raise HTTPException(404, t("phase.notFound"))
+    if not db.get(ProjectMember, (phase.project_id, body.user_id)):
+        raise HTTPException(400, t("project.notMember"))
+    if db.get(PhaseAnnotator, (phase_id, body.user_id)):
+        raise HTTPException(409, t("phase.annotatorExists"))
+    db.add(PhaseAnnotator(phase_id=phase_id, user_id=body.user_id))
+    item_ids = [row[0] for row in db.query(Assignment.item_id).filter(
+        Assignment.phase_id == phase_id).distinct().all()]
+    for item_id in item_ids:
+        db.add(Assignment(phase_id=phase_id, item_id=item_id, user_id=body.user_id))
+    db.commit()
+    return phase_with_advice(db, phase)
+
+
+@router.delete("/phases/{phase_id}/annotators/{user_id}")
+def remove_phase_annotator(phase_id: int, user_id: int,
+                           strategy: Literal["delete", "transfer"] = "delete",
+                           transfer_to: int | None = None,
+                           admin: User = Depends(require_admin),
+                           db: Session = Depends(get_db)):
+    """Remove a phase annotator, deleting or transferring their labels."""
+    phase = db.get(Phase, phase_id)
+    if not phase:
+        raise HTTPException(404, t("phase.notFound"))
+    if not db.get(PhaseAnnotator, (phase_id, user_id)):
+        raise HTTPException(404, t("phase.annotatorNotFound"))
+    if strategy == "transfer":
+        if not transfer_to or transfer_to == user_id or not db.get(PhaseAnnotator, (phase_id, transfer_to)):
+            raise HTTPException(400, t("phase.transferTargetInvalid"))
+        for row in db.query(Annotation).filter(
+                Annotation.phase_id == phase_id, Annotation.user_id == user_id).all():
+            existing = db.query(Annotation).filter(
+                Annotation.phase_id == phase_id, Annotation.item_id == row.item_id,
+                Annotation.user_id == transfer_to).first()
+            if existing:
+                db.delete(row)
+            else:
+                row.user_id = transfer_to
+        for row in db.query(Assignment).filter(
+                Assignment.phase_id == phase_id, Assignment.user_id == user_id).all():
+            existing = db.query(Assignment).filter(
+                Assignment.phase_id == phase_id, Assignment.item_id == row.item_id,
+                Assignment.user_id == transfer_to).first()
+            if existing:
+                if row.status == "done":
+                    existing.status = row.status
+                    existing.done_at = row.done_at
+                db.delete(row)
+            else:
+                row.user_id = transfer_to
+    else:
+        db.query(Annotation).filter(
+            Annotation.phase_id == phase_id, Annotation.user_id == user_id).delete()
+        db.query(Assignment).filter(
+            Assignment.phase_id == phase_id, Assignment.user_id == user_id).delete()
+    db.query(PhaseAnnotator).filter(
+        PhaseAnnotator.phase_id == phase_id, PhaseAnnotator.user_id == user_id).delete()
+    db.commit()
+    return phase_with_advice(db, phase)

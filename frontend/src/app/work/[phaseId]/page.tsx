@@ -10,6 +10,15 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { Label, NextPayload, ProjectDetail } from "@/lib/types";
 
+function splitHeadline(text: string): [string, string] {
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== "/") continue;
+    if (/\d/.test(text[index - 1] ?? "") && /\d/.test(text[index + 1] ?? "")) continue;
+    return [text.slice(0, index).trim(), text.slice(index + 1).trim()];
+  }
+  return [text, ""];
+}
+
 export default function LabelingPage() {
   const params = useParams<{ phaseId: string }>();
   const phaseId = Number(params.phaseId);
@@ -142,6 +151,7 @@ export default function LabelingPage() {
   }
 
   const progress = data ? (data.progress.total ? (data.progress.done / data.progress.total) * 100 : 0) : 0;
+  const [headline, inlineLead] = splitHeadline(data?.item?.text ?? "");
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-5">
@@ -205,8 +215,11 @@ export default function LabelingPage() {
               </button>
             </div>
             <h1 className="text-xl font-black leading-[1.9] text-slate-900 sm:text-2xl sm:leading-[1.9]">
-              {data?.item?.text}
+              {headline}
             </h1>
+            {inlineLead ? (
+              <p className="mt-3 text-base font-normal leading-8 text-slate-500 sm:text-lg">{inlineLead}</p>
+            ) : null}
             {data?.item?.lead ? (
               <p className="mt-4 rounded-2xl bg-slate-50 p-3 text-xs leading-7 text-slate-500">{data.item.lead}</p>
             ) : null}

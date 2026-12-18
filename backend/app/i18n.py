@@ -56,6 +56,18 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "en": "This phase has labels and cannot be deleted.",
     },
     "phase.invalidMode": {"fa": "نوع فاز نامعتبر است.", "en": "The phase mode is not valid."},
+    "phase.annotatorExists": {
+        "fa": "این کاربر پیش‌تر در همین فاز است.",
+        "en": "This user is already in this phase.",
+    },
+    "phase.annotatorNotFound": {
+        "fa": "این کاربر در این فاز نیست.",
+        "en": "This user is not in this phase.",
+    },
+    "phase.transferTargetInvalid": {
+        "fa": "انتقال فقط به برچسب‌زن دیگری از همین فاز ممکن است.",
+        "en": "Labels can only be transferred to another annotator of this phase.",
+    },
     "phase.annotatorsRequired": {
         "fa": "برای این فاز دست‌کم {count} برچسب‌زن لازم است.",
         "en": "This phase needs at least {count} annotators.",
