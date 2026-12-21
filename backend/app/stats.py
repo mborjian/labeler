@@ -18,6 +18,18 @@ def annotated_total(db: Session, project_id: int) -> int:
         Annotation.project_id == project_id).scalar() or 0
 
 
+def phase_label(db: Session, phase: Phase) -> str:
+    """Return the phase number, or parent.5, parent.6 for half phases."""
+    if not phase.parent_phase_id:
+        return str(phase.idx)
+    parent = db.get(Phase, phase.parent_phase_id)
+    base = parent.idx if parent else phase.idx
+    siblings = db.query(Phase.id).filter(
+        Phase.parent_phase_id == phase.parent_phase_id).order_by(Phase.id).all()
+    position = next((index for index, row in enumerate(siblings, start=1) if row[0] == phase.id), 1)
+    return f"{base}.{4 + position}"
+
+
 def phase_payload(db: Session, phase: Phase) -> dict:
     """Return one phase with its progress and member counts."""
     total = db.query(func.count(Assignment.id)).filter(Assignment.phase_id == phase.id).scalar() or 0
@@ -40,6 +52,9 @@ def phase_payload(db: Session, phase: Phase) -> dict:
     return {
         "id": phase.id,
         "idx": phase.idx,
+        "label": phase_label(db, phase),
+        "parent_phase_id": phase.parent_phase_id,
+        "condition": phase.condition,
         "mode": phase.mode,
         "percent": phase.percent,
         "status": phase.status,
@@ -102,6 +117,6 @@ def project_payload(db: Session, project: Project, with_stats: bool = True) -> d
              "count": db.query(func.count(Annotation.id)).filter(
                  Annotation.project_id == project.id, Annotation.user_id == member["id"]).scalar() or 0}
             for member in members],
-        "phases": [phase_payload(db, phase) for phase in sorted(project.phases, key=lambda row: row.idx)],
+        "phases": [phase_payload(db, phase) for phase in sorted(project.phases, key=lambda row: (row.idx, row.id))],
     }
     return payload

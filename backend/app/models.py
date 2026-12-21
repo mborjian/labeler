@@ -116,6 +116,8 @@ class Phase(Base):
     kappa: Mapped[float | None] = mapped_column(Float, nullable=True)
     agreement: Mapped[float | None] = mapped_column(Float, nullable=True)
     proposal: Mapped[str] = mapped_column(Text, default="")
+    parent_phase_id: Mapped[int | None] = mapped_column(ForeignKey("phases.id"), nullable=True)
+    condition: Mapped[str] = mapped_column(String(16), default="")
     guideline_version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

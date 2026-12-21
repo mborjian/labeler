@@ -12,6 +12,7 @@ from ..i18n import t
 from ..models import (Annotation, Assignment, Item, Label, Phase,
                       PhaseAnnotator, Project, ProjectMember, User)
 from ..security import current_user
+from ..stats import phase_label
 
 router = APIRouter(prefix="/api", tags=["work"])
 
@@ -44,7 +45,8 @@ def my_work(user: User = Depends(current_user), db: Session = Depends(get_db)):
         if progress["total"] == 0:
             continue
         project = db.get(Project, phase.project_id)
-        result.append({"phase_id": phase.id, "phase_idx": phase.idx, "mode": phase.mode,
+        result.append({"phase_id": phase.id, "phase_idx": phase.idx,
+                       "phase_label": phase_label(db, phase), "mode": phase.mode,
                        "status": phase.status, "project_id": project.id, "project_name": project.name,
                        **progress})
     return result
@@ -61,7 +63,8 @@ def next_assignment(phase_id: int, user: User = Depends(current_user),
         raise HTTPException(403, t("phase.notYours"))
     project = db.get(Project, phase.project_id)
     progress = progress_of(db, phase_id, user.id)
-    base = {"phase_id": phase.id, "phase_idx": phase.idx, "phase_status": phase.status,
+    base = {"phase_id": phase.id, "phase_idx": phase.idx,
+            "phase_label": phase_label(db, phase), "phase_status": phase.status,
             "project_id": project.id, "project_name": project.name, "progress": progress,
             "labels": [{"id": label.id, "name": label.name, "color": label.color,
                         "shortcut": label.shortcut, "description": label.description}

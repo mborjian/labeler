@@ -173,7 +173,7 @@ export default function ProjectPage() {
                   {stats.phases.map((phase) => (
                     <div key={phase.id} className="flex items-center justify-between rounded-2xl border border-slate-100 px-3 py-2">
                       <span className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                        {t("phase.label", { n: n(phase.idx) })}
+                        {t("phase.label", { n: n(phase.label) })}
                         <Badge tone={phase.mode === "overlap" ? "amber" : "brand"}>
                           {phase.mode === "overlap" ? t("mode.overlap") : t("mode.singleShort")}
                         </Badge>
@@ -227,6 +227,9 @@ function PhasesTab({
   const [removing, setRemoving] = useState<{ phase: Phase; person: Phase["annotators"][number] } | null>(null);
   const [transferTo, setTransferTo] = useState("");
   const [addingTo, setAddingTo] = useState<number | null>(null);
+  const [halfParent, setHalfParent] = useState(0);
+  const [halfCondition, setHalfCondition] = useState<"disagreement" | "all">("disagreement");
+  const [halfPeople, setHalfPeople] = useState<number[]>([]);
 
   useEffect(() => {
     const closed = project.stats.phases.filter((phase) => phase.status === "closed");
@@ -234,6 +237,8 @@ function PhasesTab({
   }, [project.stats.phases]);
 
   const phases = [...project.stats.phases].reverse();
+  const closedPhases = project.stats.phases.filter((phase) => phase.status === "closed");
+  const halfSource = halfParent || closedPhases[0]?.id || 0;
 
   async function create() {
     setBusy(true);
@@ -252,8 +257,32 @@ function PhasesTab({
     }
   }
 
+  async function createHalf() {
+    setBusy(true);
+    setMessage("");
+    try {
+      await api(`/api/projects/${project.id}/phases`, {
+        method: "POST",
+        body: JSON.stringify({
+          parent_phase_id: halfSource,
+          condition: halfCondition,
+          annotator_ids: halfPeople,
+          mode: halfPeople.length > 1 ? "overlap" : "single",
+          percent: 100,
+        }),
+      });
+      await reload();
+      setHalfPeople([]);
+      setMessage(t("phases.halfCreated"));
+    } catch (problem) {
+      setMessage(problem instanceof Error ? problem.message : t("phases.halfFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function close(phase: Phase) {
-    if (!window.confirm(t("phases.confirmClose", { n: n(phase.idx) }))) return;
+    if (!window.confirm(t("phases.confirmClose", { n: n(phase.label) }))) return;
     setBusy(true);
     try {
       const result = await api<Phase>(`/api/phases/${phase.id}/close`, { method: "POST" });
@@ -272,7 +301,7 @@ function PhasesTab({
   }
 
   async function remove(phase: Phase) {
-    if (!window.confirm(t("phases.confirmDelete", { n: n(phase.idx) }))) return;
+    if (!window.confirm(t("phases.confirmDelete", { n: n(phase.label) }))) return;
     try {
       await api(`/api/phases/${phase.id}`, { method: "DELETE" });
       await reload();
@@ -311,7 +340,7 @@ function PhasesTab({
 
   function startRemove(phase: Phase, person: Phase["annotators"][number]) {
     if (person.done === 0) {
-      if (!window.confirm(t("phases.confirmRemoveAnnotator", { name: person.name, n: n(phase.idx) }))) return;
+      if (!window.confirm(t("phases.confirmRemoveAnnotator", { name: person.name, n: n(phase.label) }))) return;
       void removeAnnotator(phase, person, "delete");
       return;
     }
@@ -327,7 +356,7 @@ function PhasesTab({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-brand-700">
-                  {t("phases.resultTitle", { n: n(lastClosed.idx), label: lastClosed.kappa_label })}
+                  {t("phases.resultTitle", { n: n(lastClosed.label), label: lastClosed.kappa_label })}
                 </p>
                 <p className="mt-1 text-3xl font-black text-slate-900">κ = {n(lastClosed.kappa.toFixed(2))}</p>
               </div>
@@ -359,8 +388,9 @@ function PhasesTab({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-black text-slate-900">{t("phase.label", { n: n(phase.idx) })}</h3>
+                      <h3 className="text-base font-black text-slate-900">{t("phase.label", { n: n(phase.label) })}</h3>
                       <ModeBadge mode={phase.mode} />
+                      {phase.parent_phase_id ? <Badge tone="teal">{t("phases.halfBadge")}</Badge> : null}
                       <Badge tone={phase.status === "closed" ? "slate" : "green"}>
                         {phase.status === "closed" ? t("status.closedShort") : t("status.openShort")}
                       </Badge>
@@ -517,6 +547,56 @@ function PhasesTab({
         </Card>
         )}
 
+        {closedPhases.length > 0 ? (
+          <Card>
+            <SectionTitle title={t("phases.halfTitle")} hint={t("phases.halfHint")} />
+            <div className="space-y-4">
+              <Field label={t("phases.halfParentLabel")}>
+                <Select value={halfSource} onChange={(event) => setHalfParent(Number(event.target.value))}>
+                  {closedPhases.map((phase) => (
+                    <option key={phase.id} value={phase.id}>
+                      {t("phase.label", { n: n(phase.label) })}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t("phases.halfConditionLabel")}>
+                <Select
+                  value={halfCondition}
+                  onChange={(event) => setHalfCondition(event.target.value as "disagreement" | "all")}
+                >
+                  <option value="disagreement">{t("phases.halfConditionDisagreement")}</option>
+                  <option value="all">{t("phases.halfConditionAll")}</option>
+                </Select>
+              </Field>
+              <div>
+                <span className="label">{t("phases.annotatorsLabel")}</span>
+                <div className="space-y-2">
+                  {project.annotators.map((person) => {
+                    const active = halfPeople.includes(person.id);
+                    return (
+                      <button
+                        key={person.id}
+                        type="button"
+                        onClick={() => setHalfPeople((rows) => (active ? rows.filter((id) => id !== person.id) : [...rows, person.id]))}
+                        className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2 text-sm transition ${
+                          active ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-100 text-slate-600"
+                        }`}
+                      >
+                        <span className="font-bold">{person.name}</span>
+                        <span className="text-[11px]" dir="ltr">@{person.username}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <Button className="w-full" disabled={busy || halfPeople.length === 0} onClick={() => void createHalf()}>
+                {busy ? t("project.creating") : t("phases.halfCreate")}
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
         <Card>
           <SectionTitle title={t("phases.rulesTitle")} />
           <ul className="space-y-2 text-[11px] leading-6 text-slate-500">
@@ -532,7 +612,7 @@ function PhasesTab({
         <div className="fixed inset-0 z-40 grid place-items-center bg-slate-900/30 p-4 backdrop-blur-sm">
           <Card className="w-full max-w-md">
             <p className="text-sm font-black text-slate-900">
-              {t("phases.removeAnnotatorTitle", { name: removing.person.name, n: n(removing.phase.idx) })}
+              {t("phases.removeAnnotatorTitle", { name: removing.person.name, n: n(removing.phase.label) })}
             </p>
             <p className="mt-2 text-xs leading-6 text-slate-600">
               {t("phases.removeAnnotatorBody", { name: removing.person.name, count: n(removing.person.done) })}

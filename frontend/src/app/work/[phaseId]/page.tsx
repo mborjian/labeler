@@ -159,7 +159,7 @@ export default function LabelingPage() {
         <Brand compact />
         <div className="flex items-center gap-2">
           {data?.blind ? <Badge tone="amber">{t("session.blind")}</Badge> : null}
-          <Badge tone="brand">{t("phase.label", { n: n(data?.phase_idx ?? 0) })}</Badge>
+          <Badge tone="brand">{t("phase.label", { n: n(data?.phase_label ?? data?.phase_idx ?? 0) })}</Badge>
           <Link href="/work" className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-500 shadow-sm">
             {t("session.exit")}
           </Link>

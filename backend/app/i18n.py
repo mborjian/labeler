@@ -56,6 +56,18 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "en": "This phase has labels and cannot be deleted.",
     },
     "phase.invalidMode": {"fa": "نوع فاز نامعتبر است.", "en": "The phase mode is not valid."},
+    "phase.parentNotClosed": {
+        "fa": "فاز مبدأ باید بسته شده باشد.",
+        "en": "The source phase must be closed.",
+    },
+    "phase.invalidCondition": {
+        "fa": "شرط نیم‌فاز نامعتبر است.",
+        "en": "The half-phase condition is not valid.",
+    },
+    "phase.noMatchingItems": {
+        "fa": "آیتمی با این شرط در فاز مبدأ پیدا نشد.",
+        "en": "No item in the source phase matches this condition.",
+    },
     "phase.annotatorExists": {
         "fa": "این کاربر پیش‌تر در همین فاز است.",
         "en": "This user is already in this phase.",

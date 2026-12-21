@@ -1,5 +1,7 @@
 """The annotator queue, phase closing and export."""
 
+import json
+
 from fastapi.testclient import TestClient
 
 
@@ -9,14 +11,19 @@ def bearer(client: TestClient, username: str, password: str = "pass1") -> dict[s
 
 
 def label_all(client: TestClient, headers: dict[str, str], phase_id: int) -> int:
+    return label_with(client, headers, phase_id, lambda _: 0)
+
+
+def label_with(client: TestClient, headers: dict[str, str], phase_id: int, pick: object) -> int:
     done = 0
     while True:
         payload = client.get(f"/api/phases/{phase_id}/next", headers=headers).json()
         if payload["done"]:
             return done
+        index = pick(done)
         response = client.post(
             "/api/annotations",
-            json={"assignment_id": payload["assignment_id"], "label_id": payload["labels"][0]["id"]},
+            json={"assignment_id": payload["assignment_id"], "label_id": payload["labels"][index]["id"]},
             headers=headers,
         )
         assert response.status_code == 200
@@ -151,3 +158,89 @@ def test_unknown_phase_is_reported(client: TestClient, admin: dict[str, str]):
     response = client.get("/api/phases/999", headers={**admin, "Accept-Language": "en"})
     assert response.status_code == 404
     assert response.json()["detail"] == "Phase not found."
+
+
+def test_half_phase_rechecks_disagreements_and_export_shows_the_third_vote(
+    client: TestClient, admin: dict[str, str]
+):
+    project, ids = make_project(client, admin)
+    phase = client.post(
+        f"/api/projects/{project['id']}/phases",
+        json={"mode": "overlap", "percent": 100, "annotator_ids": ids},
+        headers=admin,
+    ).json()
+    label_all(client, bearer(client, "sara"), phase["id"])
+    label_with(client, bearer(client, "ali"), phase["id"], lambda index: 0 if index < 2 else 1)
+    closed = client.post(f"/api/phases/{phase['id']}/close", headers=admin).json()
+    assert closed["kappa"] is not None
+
+    third = client.post(
+        "/api/users",
+        json={"username": "reza", "name": "reza", "password": "pass1"},
+        headers=admin,
+    ).json()
+    client.put(
+        f"/api/projects/{project['id']}/annotators",
+        json={"user_ids": [*ids, third["id"]]},
+        headers=admin,
+    )
+    response = client.post(
+        f"/api/projects/{project['id']}/phases",
+        json={
+            "parent_phase_id": phase["id"],
+            "condition": "disagreement",
+            "annotator_ids": [third["id"]],
+        },
+        headers=admin,
+    )
+    assert response.status_code == 200
+    half = response.json()
+    assert half["label"] == "1.5"
+    assert half["parent_phase_id"] == phase["id"]
+    assert half["items"] == 2
+    assert half["mode"] == "single"
+    assert [person["user_id"] for person in half["annotators"]] == [third["id"]]
+
+    assert label_all(client, bearer(client, "reza"), half["id"]) == 2
+    closed_half = client.post(f"/api/phases/{half['id']}/close", headers=admin).json()
+    assert closed_half["status"] == "closed"
+
+    export = client.get(f"/api/projects/{project['id']}/export?format=jsonl", headers=admin).text
+    rows = [json.loads(line) for line in export.splitlines() if line.strip()]
+    rechecked = [row for row in rows if any(vote["user"] == "reza" for vote in row["votes"])]
+    assert len(rechecked) == 2
+    assert all(len(row["votes"]) == 3 for row in rechecked)
+    assert all(vote["label"] == "A" for row in rechecked for vote in row["votes"] if vote["user"] == "reza")
+
+    csv_response = client.get(f"/api/projects/{project['id']}/export?format=csv", headers=admin)
+    assert csv_response.status_code == 200
+    assert csv_response.text.lstrip("\ufeff").splitlines()[0].endswith(",votes")
+    assert "reza=A" in csv_response.text
+
+
+def test_half_phase_needs_a_closed_parent_with_matching_items(client: TestClient, admin: dict[str, str]):
+    project, ids = make_project(client, admin)
+    phase = client.post(
+        f"/api/projects/{project['id']}/phases",
+        json={"mode": "overlap", "percent": 100, "annotator_ids": ids},
+        headers=admin,
+    ).json()
+    body = {"parent_phase_id": phase["id"], "condition": "disagreement", "annotator_ids": [ids[0]]}
+    open_parent = client.post(
+        f"/api/projects/{project['id']}/phases", json=body, headers=admin
+    )
+    assert open_parent.status_code == 400
+
+    label_all(client, bearer(client, "sara"), phase["id"])
+    label_all(client, bearer(client, "ali"), phase["id"])
+    client.post(f"/api/phases/{phase['id']}/close", headers=admin)
+    no_disagreement = client.post(
+        f"/api/projects/{project['id']}/phases", json=body, headers=admin
+    )
+    assert no_disagreement.status_code == 400
+    bad_condition = client.post(
+        f"/api/projects/{project['id']}/phases",
+        json={**body, "condition": "other"},
+        headers=admin,
+    )
+    assert bad_condition.status_code == 400

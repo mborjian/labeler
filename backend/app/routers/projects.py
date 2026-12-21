@@ -137,7 +137,7 @@ def list_projects(user: User = Depends(current_user), db: Session = Depends(get_
         labeled = db.query(func.count(func.distinct(Annotation.item_id))).filter(
             Annotation.project_id == project.id).scalar() or 0
         latest_phase = db.query(Phase).filter(Phase.project_id == project.id).order_by(
-            Phase.idx.desc()).first()
+            Phase.idx.desc(), Phase.id.desc()).first()
         result.append({"id": project.id, "name": project.name, "status": project.status,
                        "items": items, "annotated": labeled,
                        "remaining": max(items - labeled, 0),

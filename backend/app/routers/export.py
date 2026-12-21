@@ -19,15 +19,22 @@ from .projects import normalize_text
 
 router = APIRouter(prefix="/api", tags=["export"])
 
-FIELDS = ("id", "text", "label", "label_name", "source", "url", "published_at", "category")
+FIELDS = ("id", "text", "label", "label_name", "source", "url", "published_at", "category", "votes")
+
+
+def votes_text(votes: list[dict]) -> str:
+    """Return the votes as one CSV cell."""
+    return "; ".join(f"{vote['user']}={vote['label']}" for vote in votes)
 
 
 def build_rows(db: Session, project_id: int):
-    """Return export rows with the vote of every annotator per item."""
+    """Return export rows with the votes of every annotator per item."""
     labels = {label.id: label for label in db.query(Label).filter(
         Label.project_id == project_id).all()}
+    usernames = {user.id: user.username for user in db.query(User).all()}
     grouped = defaultdict(list)
-    for row in db.query(Annotation).filter(Annotation.project_id == project_id).all():
+    for row in db.query(Annotation).filter(Annotation.project_id == project_id).order_by(
+            Annotation.id).all():
         grouped[row.item_id].append(row)
     rows = []
     for item in db.query(Item).filter(Item.project_id == project_id).order_by(Item.id).all():
@@ -47,6 +54,9 @@ def build_rows(db: Session, project_id: int):
             "url": item.url,
             "published_at": item.published_at,
             "category": item.category,
+            "votes": [{"user": usernames.get(vote.user_id, str(vote.user_id)),
+                       "label": labels[vote.label_id].name if vote.label_id in labels else ""}
+                      for vote in votes],
         })
     return rows
 
@@ -125,7 +135,7 @@ def download(project_id: int, format: str = "jsonl", only_complete: bool = True,
         writer = csv.DictWriter(buffer, fieldnames=FIELDS, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            writer.writerow({**row, "votes": votes_text(row["votes"])})
         body = "\ufeff" + buffer.getvalue()
         media = "text/csv; charset=utf-8"
         suffix = "csv"

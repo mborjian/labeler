@@ -294,6 +294,8 @@ export function TeamTab({
     }
   }
 
+  const members = users.filter((user) => user.role !== "observer");
+
   if (readOnly) {
     return (
       <Card>
@@ -325,7 +327,7 @@ export function TeamTab({
         <SectionTitle title={t("team.membersTitle")} hint={t("team.membersHint")} />
         {message ? <Notice tone="brand">{message}</Notice> : null}
         <div className="mt-4 space-y-2">
-          {users.map((user) => {
+          {members.map((user) => {
             const active = selected.includes(user.id);
             return (
               <button
@@ -348,8 +350,9 @@ export function TeamTab({
               </button>
             );
           })}
-          {users.length === 0 ? <p className="text-xs text-slate-400">{t("team.noAnnotators")}</p> : null}
+          {members.length === 0 ? <p className="text-xs text-slate-400">{t("team.noAnnotators")}</p> : null}
         </div>
+        <p className="mt-3 text-[11px] leading-6 text-slate-400">{t("team.observerNote")}</p>
         <Button className="mt-4" onClick={() => void save()}>
           {t("team.saveMembers")}
         </Button>
@@ -475,6 +478,7 @@ export function ExportTab({ project }: { project: ProjectDetail }) {
             </Field>
           </div>
         </div>
+        <p className="mt-3 text-[11px] text-slate-400">{t("export.votesHint")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void runPreview()}>
             {t("export.previewCount")}

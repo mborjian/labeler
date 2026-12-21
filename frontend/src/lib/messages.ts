@@ -253,7 +253,7 @@ export const en = {
   "phases.confirmClose": "Close phase {n} and compute kappa?",
   "phases.closeFailed": "The phase was not closed.",
   "phases.confirmDelete":
-    "Delete phase {n}? All labels in this phase are deleted and the later phases are renumbered.",
+    "Delete phase {n}? All labels in this phase and its half phases are deleted and the later phases are renumbered.",
   "phases.deleteFailed": "The phase was not deleted.",
   "phases.addAnnotator": "Add annotator",
   "phases.removeAnnotator": "Remove annotator",
@@ -299,6 +299,16 @@ export const en = {
   "phases.rule2": "Each source arrives in the annotator queue in proportion.",
   "phases.rule3": "A labeled item is not distributed again in the next phase.",
   "phases.rule4": "In blind mode the annotator does not see the source name or the date.",
+  "phases.halfBadge": "Half phase",
+  "phases.halfTitle": "Half phase",
+  "phases.halfHint": "Label items of a closed phase again with another annotator.",
+  "phases.halfParentLabel": "Source phase",
+  "phases.halfConditionLabel": "Which items",
+  "phases.halfConditionDisagreement": "Only items where annotators disagreed",
+  "phases.halfConditionAll": "All items of the source phase",
+  "phases.halfCreate": "Create half phase",
+  "phases.halfCreated": "The half phase was created.",
+  "phases.halfFailed": "The half phase was not created.",
 
   "labels.saved": "Label saved.",
   "labels.saveFailed": "Not saved.",
@@ -335,6 +345,7 @@ export const en = {
   "team.username": "Username",
   "team.password": "Password",
   "team.create": "Create account",
+  "team.observerNote": "Observers see every project and are not project members.",
 
   "export.conditionsTitle": "Export rules",
   "export.conditionsHint": "The file is built after these options are applied.",
@@ -365,6 +376,7 @@ export const en = {
   "export.coverage": "Coverage: {percent} of all data",
   "export.previewHint":
     "Press preview count to see the number of rows and the share of each label.",
+  "export.votesHint": "The votes column lists the label of every annotator.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -624,7 +636,7 @@ export const fa: Record<MessageKey, string> = {
   "phases.confirmClose": "فاز {n} بسته شود و کاپا حساب شود؟",
   "phases.closeFailed": "بستن فاز انجام نشد.",
   "phases.confirmDelete":
-    "فاز {n} حذف شود؟ همهٔ برچسب‌های این فاز پاک می‌شوند و شمارهٔ فازهای بعدی یکی کم می‌شود.",
+    "فاز {n} حذف شود؟ همهٔ برچسب‌های این فاز و نیم‌فازهایش پاک می‌شوند و شمارهٔ فازهای بعدی یکی کم می‌شود.",
   "phases.deleteFailed": "حذف انجام نشد.",
   "phases.addAnnotator": "افزودن برچسب‌زن",
   "phases.removeAnnotator": "حذف برچسب‌زن",
@@ -670,6 +682,16 @@ export const fa: Record<MessageKey, string> = {
   "phases.rule2": "از هر منبع به‌نسبت در صف هر برچسب‌زن می‌آید.",
   "phases.rule3": "آیتم برچسب‌خورده در فاز بعد دوباره پخش نمی‌شود.",
   "phases.rule4": "در حالت کور، نام منبع و تاریخ به برچسب‌زن نشان داده نمی‌شود.",
+  "phases.halfBadge": "نیم‌فاز",
+  "phases.halfTitle": "نیم‌فاز",
+  "phases.halfHint": "آیتم‌های یک فاز بسته‌شده را با برچسب‌زن دیگری دوباره برچسب بزنید.",
+  "phases.halfParentLabel": "فاز مبدأ",
+  "phases.halfConditionLabel": "کدام آیتم‌ها",
+  "phases.halfConditionDisagreement": "فقط آیتم‌هایی که برچسب‌زن‌ها اختلاف داشتند",
+  "phases.halfConditionAll": "همهٔ آیتم‌های فاز مبدأ",
+  "phases.halfCreate": "ساخت نیم‌فاز",
+  "phases.halfCreated": "نیم‌فاز ساخته شد.",
+  "phases.halfFailed": "ساخت نیم‌فاز انجام نشد.",
 
   "labels.saved": "برچسب ذخیره شد.",
   "labels.saveFailed": "ذخیره نشد.",
@@ -706,6 +728,7 @@ export const fa: Record<MessageKey, string> = {
   "team.username": "نام کاربری",
   "team.password": "گذرواژه",
   "team.create": "ساخت حساب",
+  "team.observerNote": "ناظر همهٔ پروژه‌ها را می‌بیند و عضو پروژه حساب نمی‌شود.",
 
   "export.conditionsTitle": "شرایط خروجی",
   "export.conditionsHint": "داده پس از اعمال این گزینه‌ها ساخته می‌شود.",
@@ -735,6 +758,7 @@ export const fa: Record<MessageKey, string> = {
   "export.droppedDuplicate": "تکراری",
   "export.coverage": "پوشش: {percent} از کل داده",
   "export.previewHint": "با کلیک روی «پیش‌نمایش شمارش»، تعداد سطرهای خروجی و سهم هر برچسب را می‌بینید.",
+  "export.votesHint": "ستون votes برچسب هر برچسب‌زن را نشان می‌دهد.",
 };
 
 const DICTIONARIES = { en, fa };

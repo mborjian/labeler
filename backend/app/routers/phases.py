@@ -25,6 +25,8 @@ class PhaseIn(BaseModel):
     mode: str = "overlap"
     percent: float = 10
     annotator_ids: list[int]
+    parent_phase_id: int | None = None
+    condition: str = ""
 
 
 class PhaseAnnotatorIn(BaseModel):
@@ -47,6 +49,19 @@ def pick_fresh_items(db: Session, project_id: int, wanted: int):
             if buckets[key]:
                 ordered.append(buckets[key].pop(0))
     return ordered[:wanted]
+
+
+def half_phase_items(db: Session, parent: Phase, condition: str) -> list[int]:
+    """Return the item ids of a parent phase that match the half-phase condition."""
+    parent_items = [row[0] for row in db.query(Assignment.item_id).filter(
+        Assignment.phase_id == parent.id).distinct().all()]
+    if condition == "all":
+        return sorted(parent_items)
+    votes = defaultdict(set)
+    for item_id, label_id in db.query(Annotation.item_id, Annotation.label_id).filter(
+            Annotation.phase_id == parent.id).all():
+        votes[item_id].add(label_id)
+    return sorted(item_id for item_id in parent_items if len(votes.get(item_id, set())) > 1)
 
 
 def latest_guideline_version(db: Session, project_id: int) -> int:
@@ -78,7 +93,7 @@ def _labeled(db: Session, project_id: int) -> int:
 def list_phases(project_id: int, user: User = Depends(current_user),
                 db: Session = Depends(get_db)):
     """Return the phases of a project with progress."""
-    phases = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx).all()
+    phases = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx, Phase.id).all()
     if user.role not in ("admin", "observer") and not db.get(ProjectMember, (project_id, user.id)):
         raise HTTPException(403, t("project.notMember"))
     return [phase_with_advice(db, phase) for phase in phases]
@@ -91,12 +106,38 @@ def create_phase(project_id: int, body: PhaseIn, admin: User = Depends(require_a
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, t("project.notFound"))
-    if body.mode not in ("overlap", "single"):
-        raise HTTPException(400, t("phase.invalidMode"))
     member_ids = [row.user_id for row in db.query(ProjectMember).filter(
         ProjectMember.project_id == project_id).all()]
     annotator_ids = [user_id for user_id in body.annotator_ids if user_id in member_ids
                      and (db.get(User, user_id) and db.get(User, user_id).role in ("annotator", "admin"))]
+    if body.parent_phase_id is not None:
+        parent = db.get(Phase, body.parent_phase_id)
+        if not parent or parent.project_id != project_id:
+            raise HTTPException(404, t("phase.notFound"))
+        if parent.status != "closed":
+            raise HTTPException(400, t("phase.parentNotClosed"))
+        if body.condition not in ("all", "disagreement"):
+            raise HTTPException(400, t("phase.invalidCondition"))
+        if not annotator_ids:
+            raise HTTPException(400, t("phase.annotatorsRequired", count=1))
+        items = half_phase_items(db, parent, body.condition)
+        if not items:
+            raise HTTPException(400, t("phase.noMatchingItems"))
+        phase = Phase(project_id=project_id, idx=parent.idx,
+                      mode="overlap" if len(annotator_ids) > 1 else "single", percent=100,
+                      parent_phase_id=parent.id, condition=body.condition,
+                      guideline_version=latest_guideline_version(db, project_id))
+        db.add(phase)
+        db.flush()
+        for user_id in annotator_ids:
+            db.add(PhaseAnnotator(phase_id=phase.id, user_id=user_id))
+        for item_id in items:
+            for user_id in annotator_ids:
+                db.add(Assignment(phase_id=phase.id, item_id=item_id, user_id=user_id))
+        db.commit()
+        return phase_with_advice(db, phase)
+    if body.mode not in ("overlap", "single"):
+        raise HTTPException(400, t("phase.invalidMode"))
     need = 2 if body.mode == "overlap" else 1
     if len(annotator_ids) < need:
         raise HTTPException(400, t("phase.annotatorsRequired", count=need))
@@ -176,14 +217,25 @@ def delete_phase(phase_id: int, admin: User = Depends(require_admin),
     if not phase:
         raise HTTPException(404, t("phase.notFound"))
     project_id = phase.project_id
+    for child in db.query(Phase).filter(Phase.parent_phase_id == phase_id).all():
+        db.query(Annotation).filter(Annotation.phase_id == child.id).delete()
+        db.query(Assignment).filter(Assignment.phase_id == child.id).delete()
+        db.query(PhaseAnnotator).filter(PhaseAnnotator.phase_id == child.id).delete()
+        db.delete(child)
     db.query(Annotation).filter(Annotation.phase_id == phase_id).delete()
     db.query(Assignment).filter(Assignment.phase_id == phase_id).delete()
     db.query(PhaseAnnotator).filter(PhaseAnnotator.phase_id == phase_id).delete()
     db.delete(phase)
     db.flush()
-    later = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx).all()
-    for index, row in enumerate(later, start=1):
+    normals = db.query(Phase).filter(Phase.project_id == project_id,
+                                     Phase.parent_phase_id.is_(None)).order_by(Phase.idx, Phase.id).all()
+    for index, row in enumerate(normals, start=1):
         row.idx = index
+    db.flush()
+    parents = {row.id: row.idx for row in normals}
+    for row in db.query(Phase).filter(Phase.project_id == project_id,
+                                      Phase.parent_phase_id.isnot(None)).all():
+        row.idx = parents.get(row.parent_phase_id, row.idx)
     db.commit()
     return {"ok": True}
 

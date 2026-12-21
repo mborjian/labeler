@@ -21,6 +21,9 @@ export interface Label {
 export interface Phase {
   id: number;
   idx: number;
+  label: string;
+  parent_phase_id: number | null;
+  condition: string;
   mode: "overlap" | "single";
   percent: number;
   status: "open" | "closed";
@@ -84,6 +87,7 @@ export interface ProjectDetail {
 export interface WorkPhase {
   phase_id: number;
   phase_idx: number;
+  phase_label: string;
   mode: string;
   status: string;
   project_id: number;
@@ -96,6 +100,7 @@ export interface WorkPhase {
 export interface NextPayload {
   phase_id: number;
   phase_idx: number;
+  phase_label: string;
   phase_status: string;
   project_id: number;
   project_name: string;

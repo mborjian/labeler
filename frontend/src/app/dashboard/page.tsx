@@ -52,7 +52,7 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs text-slate-400">{row.project_name}</p>
-                    <h2 className="mt-1 text-lg font-black text-slate-900">{t("phase.label", { n: n(row.phase_idx) })}</h2>
+                    <h2 className="mt-1 text-lg font-black text-slate-900">{t("phase.label", { n: n(row.phase_label) })}</h2>
                     <div className="mt-2 flex gap-2">
                       <Badge tone={row.mode === "overlap" ? "amber" : "brand"}>
                         {row.mode === "overlap" ? t("mode.overlap") : t("mode.single")}
