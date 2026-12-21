@@ -15,7 +15,7 @@ from ..db import get_db
 from ..i18n import t
 from ..models import (Annotation, Guideline, Item, Label, Phase, Project,
                       ProjectMember, User)
-from ..security import current_user, require_admin
+from ..security import current_user, require_admin, require_viewer
 from ..stats import project_payload
 
 router = APIRouter(prefix="/api", tags=["projects"])
@@ -128,7 +128,7 @@ def parse_dataset(raw, filename):
 def list_projects(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Return the projects of an admin, or the projects a member joined."""
     query = db.query(Project)
-    if user.role != "admin":
+    if user.role not in ("admin", "observer"):
         query = query.join(ProjectMember, ProjectMember.project_id == Project.id).filter(
             ProjectMember.user_id == user.id)
     result = []
@@ -168,7 +168,8 @@ def create_project(body: ProjectIn, admin: User = Depends(require_admin),
     db.add(Guideline(project_id=project.id, version=1,
                      content=body.guideline.strip() or t("guideline.defaultContent")))
     for user_id in body.annotator_ids:
-        if db.get(User, user_id):
+        member = db.get(User, user_id)
+        if member and member.role in ("annotator", "admin"):
             db.add(ProjectMember(project_id=project.id, user_id=user_id))
     db.commit()
     return project_payload(db, project)
@@ -181,7 +182,7 @@ def get_project(project_id: int, user: User = Depends(current_user),
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, t("project.notFound"))
-    if user.role != "admin":
+    if user.role not in ("admin", "observer"):
         member = db.get(ProjectMember, (project_id, user.id))
         if not member:
             raise HTTPException(403, t("project.notMember"))
@@ -244,8 +245,8 @@ async def upload_dataset(project_id: int, file: UploadFile = File(...),
 
 @router.get("/projects/{project_id}/items")
 def list_items(project_id: int, offset: int = 0, limit: int = 20, q: str = "",
-               admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Return one page of items for the admin."""
+               admin: User = Depends(require_viewer), db: Session = Depends(get_db)):
+    """Return one page of items for an admin or observer."""
     query = db.query(Item).filter(Item.project_id == project_id)
     if q.strip():
         query = query.filter(Item.text.ilike(f"%{q.strip()}%"))

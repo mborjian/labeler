@@ -7,6 +7,7 @@ import { ExportTab, GuidelineTab, LabelsTab, TeamTab } from "@/components/Projec
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, Field, Input, Notice, Progress, SectionTitle, Select, Spinner, Stat } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { kappaTone } from "@/lib/format";
 import type { Phase, ProjectDetail } from "@/lib/types";
@@ -25,7 +26,9 @@ const TAB_KEYS: { key: Tab; label: "tabs.overview" | "tabs.phases" | "tabs.label
 export default function ProjectPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
+  const { user } = useAuth();
   const { t, n, pct, date } = useI18n();
+  const readOnly = user?.role === "observer";
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [error, setError] = useState("");
@@ -67,6 +70,7 @@ export default function ProjectPage() {
           </Badge>
           <Badge tone="teal">{t("project.kappaThresholdBadge", { n: project.kappa_threshold.toFixed(2) })}</Badge>
           {project.blind_mode ? <Badge tone="amber">{t("project.blindBadge")}</Badge> : null}
+          {readOnly ? <Badge tone="slate">{t("project.readOnlyBadge")}</Badge> : null}
         </>
       }
     >
@@ -195,16 +199,24 @@ export default function ProjectPage() {
         </div>
       ) : null}
 
-      {tab === "phases" ? <PhasesTab project={project} reload={reload} /> : null}
-      {tab === "labels" ? <LabelsTab project={project} reload={reload} /> : null}
-      {tab === "guideline" ? <GuidelineTab project={project} reload={reload} /> : null}
-      {tab === "team" ? <TeamTab project={project} reload={reload} /> : null}
+      {tab === "phases" ? <PhasesTab project={project} reload={reload} readOnly={readOnly} /> : null}
+      {tab === "labels" ? <LabelsTab project={project} reload={reload} readOnly={readOnly} /> : null}
+      {tab === "guideline" ? <GuidelineTab project={project} reload={reload} readOnly={readOnly} /> : null}
+      {tab === "team" ? <TeamTab project={project} reload={reload} readOnly={readOnly} /> : null}
       {tab === "export" ? <ExportTab project={project} /> : null}
     </Shell>
   );
 }
 
-function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+function PhasesTab({
+  project,
+  reload,
+  readOnly = false,
+}: {
+  project: ProjectDetail;
+  reload: () => Promise<void>;
+  readOnly?: boolean;
+}) {
   const { t, n, pct, date } = useI18n();
   const [mode, setMode] = useState<"overlap" | "single">("overlap");
   const [share, setShare] = useState(10);
@@ -368,35 +380,39 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
                       })}
                     </p>
                   </div>
-                  <div className="flex gap-2">
-                    {phase.status === "open" ? (
-                      <Button size="sm" onClick={() => void close(phase)} disabled={busy}>
-                        {t("phases.closeAndCompute")}
+                  {readOnly ? null : (
+                    <div className="flex gap-2">
+                      {phase.status === "open" ? (
+                        <Button size="sm" onClick={() => void close(phase)} disabled={busy}>
+                          {t("phases.closeAndCompute")}
+                        </Button>
+                      ) : null}
+                      <Button size="sm" variant="danger" onClick={() => void remove(phase)}>
+                        {t("common.delete")}
                       </Button>
-                    ) : null}
-                    <Button size="sm" variant="danger" onClick={() => void remove(phase)}>
-                      {t("common.delete")}
-                    </Button>
-                  </div>
+                    </div>
+                  )}
                 </div>
                 <Progress value={progress} className="mt-4" tone={phase.status === "closed" ? "brand" : "mint"} />
                 <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
                   {phase.annotators.map((person) => (
                     <span key={person.user_id} className="flex items-center gap-1 rounded-xl bg-slate-50 px-2 py-1">
                       {t("phases.perAnnotator", { name: person.name, done: n(person.done), total: n(person.total) })}
-                      <button
-                        type="button"
-                        onClick={() => startRemove(phase, person)}
-                        className="ms-1 font-bold text-rose-500 hover:text-rose-700"
-                        aria-label={t("phases.removeAnnotator")}
-                      >
-                        ×
-                      </button>
+                      {readOnly ? null : (
+                        <button
+                          type="button"
+                          onClick={() => startRemove(phase, person)}
+                          className="ms-1 font-bold text-rose-500 hover:text-rose-700"
+                          aria-label={t("phases.removeAnnotator")}
+                        >
+                          ×
+                        </button>
+                      )}
                     </span>
                   ))}
                 </div>
                 <div className="mt-2">
-                  {addingTo === phase.id ? (
+                  {readOnly ? null : addingTo === phase.id ? (
                     <div className="flex flex-wrap items-center gap-2">
                       {project.annotators
                         .filter((member) => !phase.annotators.some((person) => person.user_id === member.id))
@@ -437,6 +453,7 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
       </div>
 
       <div className="space-y-5">
+        {readOnly ? null : (
         <Card>
           <SectionTitle title={t("phases.newTitle")} hint={t("phases.newHint")} />
           <div className="space-y-4">
@@ -498,6 +515,7 @@ function PhasesTab({ project, reload }: { project: ProjectDetail; reload: () => 
             <p className="text-[11px] leading-6 text-slate-400">{t("phases.kappaNote")}</p>
           </div>
         </Card>
+        )}
 
         <Card>
           <SectionTitle title={t("phases.rulesTitle")} />

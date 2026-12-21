@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Shell } from "@/components/Shell";
-import { Badge, Button, Card, Field, Input, Notice, SectionTitle, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Field, Input, Notice, SectionTitle, Select, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import type { User } from "@/lib/types";
+import type { Role, User } from "@/lib/types";
 
 export default function UsersPage() {
   const { t, n } = useI18n();
@@ -14,7 +14,12 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ username: "", name: "", password: "" });
+  const [form, setForm] = useState<{ username: string; name: string; password: string; role: Role }>({
+    username: "",
+    name: "",
+    password: "",
+    role: "annotator",
+  });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -39,7 +44,7 @@ export default function UsersPage() {
     setNotice("");
     try {
       await api("/api/users", { method: "POST", body: JSON.stringify(form) });
-      setForm({ username: "", name: "", password: "" });
+      setForm({ username: "", name: "", password: "", role: "annotator" });
       setNotice(t("users.created"));
       await load();
     } catch (problem) {
@@ -98,8 +103,12 @@ export default function UsersPage() {
                     <td className="py-3 font-bold text-slate-800">{user.name}</td>
                     <td className="py-3 text-slate-500" dir="ltr">@{user.username}</td>
                     <td className="py-3">
-                      <Badge tone={user.role === "admin" ? "brand" : "slate"}>
-                        {user.role === "admin" ? t("users.roleAdmin") : t("users.roleAnnotator")}
+                      <Badge tone={user.role === "admin" ? "brand" : user.role === "observer" ? "teal" : "slate"}>
+                        {user.role === "admin"
+                          ? t("users.roleAdmin")
+                          : user.role === "observer"
+                            ? t("users.roleObserver")
+                            : t("users.roleAnnotator")}
                       </Badge>
                     </td>
                     <td className="py-3 tabular-nums text-slate-600">{n(user.annotations ?? 0)}</td>
@@ -156,6 +165,16 @@ export default function UsersPage() {
                 onChange={(event) => setForm({ ...form, password: event.target.value })}
                 placeholder="••••"
               />
+            </Field>
+            <Field label={t("users.colRole")}>
+              <Select
+                value={form.role}
+                onChange={(event) => setForm({ ...form, role: event.target.value as Role })}
+              >
+                <option value="annotator">{t("users.roleAnnotator")}</option>
+                <option value="observer">{t("users.roleObserver")}</option>
+                <option value="admin">{t("users.roleAdmin")}</option>
+              </Select>
             </Field>
             <Button disabled={busy} onClick={() => void createUser()} className="w-full">
               {busy ? t("users.creating") : t("users.create")}

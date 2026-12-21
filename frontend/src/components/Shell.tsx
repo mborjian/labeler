@@ -14,6 +14,8 @@ const ADMIN_LINKS = [
   { href: "/users", key: "nav.annotators" as const, icon: "◉" },
 ];
 
+const OBSERVER_LINKS = [{ href: "/dashboard", key: "nav.dashboard" as const, icon: "▦" }];
+
 const WORKER_LINKS = [{ href: "/work", key: "nav.myWork" as const, icon: "◈" }];
 
 export function LanguageSwitch({ className }: { className?: string }) {
@@ -73,7 +75,8 @@ export function Shell({
   const { user, signOut } = useAuth();
   const { t } = useI18n();
   const pathname = usePathname();
-  const links = user?.role === "admin" ? [...ADMIN_LINKS, ...WORKER_LINKS] : WORKER_LINKS;
+  const links =
+    user?.role === "admin" ? [...ADMIN_LINKS, ...WORKER_LINKS] : user?.role === "observer" ? OBSERVER_LINKS : WORKER_LINKS;
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[1500px] gap-6 px-4 py-5 lg:px-8">
@@ -105,7 +108,11 @@ export function Shell({
           <Link href="/profile" className="block transition hover:text-brand-600">
             <p className="text-xs font-bold text-slate-700">{user?.name}</p>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {user?.role === "admin" ? t("role.admin") : t("role.annotator")}
+              {user?.role === "admin"
+                ? t("role.admin")
+                : user?.role === "observer"
+                  ? t("role.observer")
+                  : t("role.annotator")}
             </p>
           </Link>
           <div className="mt-3 flex items-center justify-between gap-2">

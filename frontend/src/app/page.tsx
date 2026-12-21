@@ -16,7 +16,7 @@ export default function Home() {
       return;
     }
     const user = getStoredUser();
-    router.replace(user?.role === "admin" ? "/dashboard" : "/work");
+    router.replace(user?.role === "annotator" ? "/work" : "/dashboard");
   }, [router]);
 
   return <div className="grid min-h-screen place-items-center text-sm text-slate-400">{t("common.redirecting")}</div>;

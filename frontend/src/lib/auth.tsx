@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (loading) return;
     const isLogin = pathname === "/login";
     if (!user && !isLogin) router.replace("/login");
-    if (user && isLogin) router.replace(user.role === "admin" ? "/dashboard" : "/work");
+    if (user && isLogin) router.replace(user.role === "annotator" ? "/work" : "/dashboard");
   }, [user, loading, pathname, router]);
 
   const signIn = useCallback(async (username: string, password: string) => {

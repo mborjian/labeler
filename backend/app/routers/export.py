@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..i18n import t
 from ..models import Annotation, Item, Label, Project, User
-from ..security import require_admin
+from ..security import require_viewer
 from .projects import normalize_text
 
 router = APIRouter(prefix="/api", tags=["export"])
@@ -91,7 +91,7 @@ def balanced(rows, max_per_label):
 @router.get("/projects/{project_id}/export/preview")
 def preview(project_id: int, only_complete: bool = True, drop_disagreements: bool = False,
             dedupe: bool = True, balance: bool = False, max_per_label: int = 0,
-            admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+            admin: User = Depends(require_viewer), db: Session = Depends(get_db)):
     """Return the export row counts before download."""
     project = db.get(Project, project_id)
     if not project:
@@ -108,7 +108,7 @@ def preview(project_id: int, only_complete: bool = True, drop_disagreements: boo
 @router.get("/projects/{project_id}/export")
 def download(project_id: int, format: str = "jsonl", only_complete: bool = True,
              drop_disagreements: bool = False, dedupe: bool = True, balance: bool = False,
-             max_per_label: int = 0, admin: User = Depends(require_admin),
+             max_per_label: int = 0, admin: User = Depends(require_viewer),
              db: Session = Depends(get_db)):
     """Return the export file as JSONL or CSV."""
     project = db.get(Project, project_id)

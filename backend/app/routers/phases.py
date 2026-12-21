@@ -79,7 +79,7 @@ def list_phases(project_id: int, user: User = Depends(current_user),
                 db: Session = Depends(get_db)):
     """Return the phases of a project with progress."""
     phases = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx).all()
-    if user.role != "admin" and not db.get(ProjectMember, (project_id, user.id)):
+    if user.role not in ("admin", "observer") and not db.get(ProjectMember, (project_id, user.id)):
         raise HTTPException(403, t("project.notMember"))
     return [phase_with_advice(db, phase) for phase in phases]
 
@@ -95,7 +95,8 @@ def create_phase(project_id: int, body: PhaseIn, admin: User = Depends(require_a
         raise HTTPException(400, t("phase.invalidMode"))
     member_ids = [row.user_id for row in db.query(ProjectMember).filter(
         ProjectMember.project_id == project_id).all()]
-    annotator_ids = [user_id for user_id in body.annotator_ids if user_id in member_ids]
+    annotator_ids = [user_id for user_id in body.annotator_ids if user_id in member_ids
+                     and (db.get(User, user_id) and db.get(User, user_id).role in ("annotator", "admin"))]
     need = 2 if body.mode == "overlap" else 1
     if len(annotator_ids) < need:
         raise HTTPException(400, t("phase.annotatorsRequired", count=need))
@@ -127,7 +128,7 @@ def get_phase(phase_id: int, user: User = Depends(current_user), db: Session = D
     phase = db.get(Phase, phase_id)
     if not phase:
         raise HTTPException(404, t("phase.notFound"))
-    if user.role != "admin" and not any(row.user_id == user.id for row in phase.annotators):
+    if user.role not in ("admin", "observer") and not any(row.user_id == user.id for row in phase.annotators):
         raise HTTPException(403, t("phase.notYours"))
     return phase_with_advice(db, phase)
 
@@ -195,6 +196,9 @@ def add_phase_annotator(phase_id: int, body: PhaseAnnotatorIn,
     if not phase:
         raise HTTPException(404, t("phase.notFound"))
     if not db.get(ProjectMember, (phase.project_id, body.user_id)):
+        raise HTTPException(400, t("project.notMember"))
+    member = db.get(User, body.user_id)
+    if not member or member.role not in ("annotator", "admin"):
         raise HTTPException(400, t("project.notMember"))
     if db.get(PhaseAnnotator, (phase_id, body.user_id)):
         raise HTTPException(409, t("phase.annotatorExists"))

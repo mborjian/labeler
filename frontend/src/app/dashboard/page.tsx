@@ -22,7 +22,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    const request = user.role === "admin"
+    const request = user.role !== "annotator"
       ? api<ProjectSummary[]>("/api/projects").then((rows) => {
           setProjects(rows);
           setWork([]);
@@ -36,7 +36,7 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, [user, t]);
 
-  if (user?.role !== "admin") {
+  if (!user || user.role === "annotator") {
     return (
       <Shell title={t("dashboard.myWorkTitle")}>
         {loading ? <Spinner /> : null}
@@ -90,9 +90,11 @@ export default function DashboardPage() {
     <Shell
       title={t("dashboard.greeting", { name: user.name })}
       actions={
-        <Link href="/projects/new">
-          <Button>{t("dashboard.newProject")}</Button>
-        </Link>
+        user.role === "admin" ? (
+          <Link href="/projects/new">
+            <Button>{t("dashboard.newProject")}</Button>
+          </Link>
+        ) : null
       }
     >
       {loading ? <Spinner /> : null}
@@ -118,9 +120,11 @@ export default function DashboardPage() {
               title={t("dashboard.emptyTitle")}
               hint={t("dashboard.emptyHint")}
               action={
-                <Link href="/projects/new">
-                  <Button>{t("dashboard.createFirst")}</Button>
-                </Link>
+                user.role === "admin" ? (
+                  <Link href="/projects/new">
+                    <Button>{t("dashboard.createFirst")}</Button>
+                  </Link>
+                ) : undefined
               }
             />
           ) : (
@@ -157,7 +161,7 @@ export default function DashboardPage() {
                     </div>
                     <Link href={`/projects/${project.id}`} className="mt-5">
                       <Button variant="soft" className="w-full">
-                        {t("dashboard.manage")}
+                        {user.role === "observer" ? t("dashboard.view") : t("dashboard.manage")}
                       </Button>
                     </Link>
                   </Card>

@@ -66,6 +66,13 @@ def require_admin(user: User = Depends(current_user)) -> User:
     return user
 
 
+def require_viewer(user: User = Depends(current_user)) -> User:
+    """Return an admin or observer user, or raise 403."""
+    if user.role not in ("admin", "observer"):
+        raise HTTPException(403, "این بخش فقط برای مدیر و ناظر است.")
+    return user
+
+
 def logout(db: Session, user: User, token: str):
     """Delete the caller's session."""
     db.query(AuthSession).filter(AuthSession.token == token, AuthSession.user_id == user.id).delete()

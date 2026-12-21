@@ -9,7 +9,15 @@ import type { Label, ProjectDetail, User } from "@/lib/types";
 
 const COLORS = ["#ef4444", "#10b981", "#6366f1", "#f59e0b", "#0ea5e9", "#a855f7", "#64748b"];
 
-export function LabelsTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+export function LabelsTab({
+  project,
+  reload,
+  readOnly = false,
+}: {
+  project: ProjectDetail;
+  reload: () => Promise<void>;
+  readOnly?: boolean;
+}) {
   const { t } = useI18n();
   const [drafts, setDrafts] = useState<Record<number, Label>>({});
   const [fresh, setFresh] = useState({ name: "", color: COLORS[2], description: "" });
@@ -67,34 +75,45 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
                   <span className="size-4 rounded-full" style={{ backgroundColor: draft.color }} />
                   <Input
                     value={draft.name}
+                    disabled={readOnly}
                     onChange={(event) => setDrafts({ ...drafts, [label.id]: { ...draft, name: event.target.value } })}
                     className="flex-1"
                   />
                   <Input
                     value={draft.shortcut}
+                    disabled={readOnly}
                     onChange={(event) => setDrafts({ ...drafts, [label.id]: { ...draft, shortcut: event.target.value } })}
                     className="w-16 text-center"
                   />
-                  <Button size="sm" variant="soft" onClick={() => void save(draft)}>
-                    {t("common.save")}
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={() => void remove(label)}>
-                    {t("common.delete")}
-                  </Button>
+                  {readOnly ? null : (
+                    <>
+                      <Button size="sm" variant="soft" onClick={() => void save(draft)}>
+                        {t("common.save")}
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={() => void remove(label)}>
+                        {t("common.delete")}
+                      </Button>
+                    </>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => setDrafts({ ...drafts, [label.id]: { ...draft, color } })}
-                      className={`size-5 rounded-full ${draft.color === color ? "ring-2 ring-slate-900 ring-offset-2" : ""}`}
-                      style={{ backgroundColor: color }}
-                      aria-label={color}
-                    />
-                  ))}
+                  {readOnly ? null : (
+                    <>
+                      {COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => setDrafts({ ...drafts, [label.id]: { ...draft, color } })}
+                          className={`size-5 rounded-full ${draft.color === color ? "ring-2 ring-slate-900 ring-offset-2" : ""}`}
+                          style={{ backgroundColor: color }}
+                          aria-label={color}
+                        />
+                      ))}
+                    </>
+                  )}
                   <Input
                     value={draft.description}
+                    disabled={readOnly}
                     onChange={(event) => setDrafts({ ...drafts, [label.id]: { ...draft, description: event.target.value } })}
                     className="mt-1 w-full text-xs"
                     placeholder={t("labels.descriptionPlaceholder")}
@@ -106,8 +125,9 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
         </div>
       </Card>
 
-      <Card>
-        <SectionTitle title={t("labels.addTitle")} />
+      {readOnly ? null : (
+        <Card>
+          <SectionTitle title={t("labels.addTitle")} />
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-40 flex-1">
             <Field label={t("common.name")}>
@@ -128,12 +148,21 @@ export function LabelsTab({ project, reload }: { project: ProjectDetail; reload:
           </div>
           <Button onClick={() => void add()}>{t("labels.add")}</Button>
         </div>
-      </Card>
+        </Card>
+      )}
     </div>
   );
 }
 
-export function GuidelineTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+export function GuidelineTab({
+  project,
+  reload,
+  readOnly = false,
+}: {
+  project: ProjectDetail;
+  reload: () => Promise<void>;
+  readOnly?: boolean;
+}) {
   const { t, n, date } = useI18n();
   const [content, setContent] = useState(project.guideline?.content ?? "");
   const [history, setHistory] = useState<{ version: number; content: string; created_at: string }[]>([]);
@@ -177,12 +206,19 @@ export function GuidelineTab({ project, reload }: { project: ProjectDetail; relo
           }
         />
         {message ? <Notice tone="green">{message}</Notice> : null}
-        <Textarea value={content} onChange={(event) => setContent(event.target.value)} className="mt-4 min-h-72" />
+        <Textarea
+          value={content}
+          readOnly={readOnly}
+          onChange={(event) => setContent(event.target.value)}
+          className="mt-4 min-h-72"
+        />
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-[11px] text-slate-400">{t("guideline.note")}</p>
-          <Button onClick={() => void save()} disabled={busy}>
-            {busy ? t("guideline.saving") : t("guideline.saveNew")}
-          </Button>
+          {readOnly ? null : (
+            <Button onClick={() => void save()} disabled={busy}>
+              {busy ? t("guideline.saving") : t("guideline.saveNew")}
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -204,7 +240,15 @@ export function GuidelineTab({ project, reload }: { project: ProjectDetail; relo
   );
 }
 
-export function TeamTab({ project, reload }: { project: ProjectDetail; reload: () => Promise<void> }) {
+export function TeamTab({
+  project,
+  reload,
+  readOnly = false,
+}: {
+  project: ProjectDetail;
+  reload: () => Promise<void>;
+  readOnly?: boolean;
+}) {
   const { t } = useI18n();
   const [users, setUsers] = useState<User[]>([]);
   const [selected, setSelected] = useState<number[]>(project.annotators.map((row) => row.id));
@@ -216,10 +260,14 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
   }, [project.annotators]);
 
   useEffect(() => {
+    if (readOnly) {
+      setUsers([]);
+      return;
+    }
     api<User[]>("/api/users")
       .then(setUsers)
       .catch(() => setUsers([]));
-  }, []);
+  }, [readOnly]);
 
   async function save() {
     try {
@@ -244,6 +292,31 @@ export function TeamTab({ project, reload }: { project: ProjectDetail; reload: (
     } catch (problem) {
       setMessage(problem instanceof Error ? problem.message : t("team.createFailed"));
     }
+  }
+
+  if (readOnly) {
+    return (
+      <Card>
+        <SectionTitle title={t("team.membersTitle")} hint={t("team.membersHint")} />
+        {project.annotators.length === 0 ? (
+          <p className="text-xs text-slate-400">{t("team.noAnnotators")}</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {project.annotators.map((person) => (
+              <div
+                key={person.id}
+                className="flex items-center justify-between rounded-2xl border border-slate-100 px-4 py-3 text-sm"
+              >
+                <span className="font-bold text-slate-700">{person.name}</span>
+                <span className="text-[11px] text-slate-400" dir="ltr">
+                  @{person.username}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    );
   }
 
   return (

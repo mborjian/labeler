@@ -23,7 +23,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const user = await signIn(username.trim(), password);
-      router.replace(user.role === "admin" ? "/dashboard" : "/work");
+      router.replace(user.role === "annotator" ? "/work" : "/dashboard");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : t("login.failed"));
     } finally {

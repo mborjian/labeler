@@ -45,14 +45,16 @@ def list_users(admin: User = Depends(require_admin), db: Session = Depends(get_d
 
 @router.post("")
 def create_user(body: UserIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Create an annotator or admin account."""
+    """Create an annotator, observer or admin account."""
     username = body.username.strip().lower()
     if not username or len(body.password) < 4:
+        raise HTTPException(400, t("users.invalidInput"))
+    if body.role not in ("admin", "annotator", "observer"):
         raise HTTPException(400, t("users.invalidInput"))
     if db.query(User).filter(User.username == username).first():
         raise HTTPException(409, t("users.usernameTaken"))
     user = User(username=username, name=body.name.strip() or username,
-                role="admin" if body.role == "admin" else "annotator",
+                role=body.role,
                 **hash_password(body.password))
     db.add(user)
     db.commit()
