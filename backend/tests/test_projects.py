@@ -147,3 +147,37 @@ def test_delete_a_label_in_use_is_refused(client: TestClient, admin: dict[str, s
         headers=sara_headers,
     )
     assert client.delete(f"/api/labels/{label_id}", headers=admin).status_code == 409
+
+
+def test_observer_sees_assigned_projects_and_every_guideline_version(
+    client: TestClient, admin: dict[str, str]
+):
+    assigned = make_project(client, admin, name="Assigned")
+    other = make_project(client, admin, name="Other")
+    observer = client.post(
+        "/api/users",
+        json={"username": "nazar", "name": "Nazar", "password": "pass1", "role": "observer"},
+        headers=admin,
+    ).json()
+    client.put(
+        f"/api/projects/{assigned['id']}/annotators",
+        json={"user_ids": [observer["id"]]},
+        headers=admin,
+    )
+    client.put(
+        f"/api/projects/{assigned['id']}/guideline",
+        json={"content": "Second rule."},
+        headers=admin,
+    )
+    token = client.post("/api/auth/login", json={"username": "nazar", "password": "pass1"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    projects = client.get("/api/projects", headers=headers)
+    assert projects.status_code == 200
+    assert [row["id"] for row in projects.json()] == [assigned["id"]]
+    assert client.get(f"/api/projects/{other['id']}", headers=headers).status_code == 403
+
+    guideline = client.get(f"/api/projects/{assigned['id']}/guideline", headers=headers)
+    assert guideline.status_code == 200
+    assert [row["version"] for row in guideline.json()["history"]] == [2, 1]
+    assert client.get(f"/api/projects/{other['id']}/guideline", headers=headers).status_code == 403
