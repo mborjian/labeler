@@ -128,7 +128,7 @@ def parse_dataset(raw, filename):
 def list_projects(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Return the projects of an admin, or the projects a member joined."""
     query = db.query(Project)
-    if user.role not in ("admin", "observer"):
+    if user.role != "admin":
         query = query.join(ProjectMember, ProjectMember.project_id == Project.id).filter(
             ProjectMember.user_id == user.id)
     result = []
@@ -182,10 +182,8 @@ def get_project(project_id: int, user: User = Depends(current_user),
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, t("project.notFound"))
-    if user.role not in ("admin", "observer"):
-        member = db.get(ProjectMember, (project_id, user.id))
-        if not member:
-            raise HTTPException(403, t("project.notMember"))
+    if user.role != "admin" and not db.get(ProjectMember, (project_id, user.id)):
+        raise HTTPException(403, t("project.notMember"))
     return project_payload(db, project)
 
 
@@ -247,6 +245,8 @@ async def upload_dataset(project_id: int, file: UploadFile = File(...),
 def list_items(project_id: int, offset: int = 0, limit: int = 20, q: str = "",
                admin: User = Depends(require_viewer), db: Session = Depends(get_db)):
     """Return one page of items for an admin or observer."""
+    if user.role == "observer" and not db.get(ProjectMember, (project_id, user.id)):
+        raise HTTPException(403, t("project.notMember"))
     query = db.query(Item).filter(Item.project_id == project_id)
     if q.strip():
         query = query.filter(Item.text.ilike(f"%{q.strip()}%"))
@@ -262,6 +262,11 @@ def list_items(project_id: int, offset: int = 0, limit: int = 20, q: str = "",
 def get_guideline(project_id: int, user: User = Depends(current_user),
                   db: Session = Depends(get_db)):
     """Return the current guideline and its history."""
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(404, t("project.notFound"))
+    if user.role != "admin" and not db.get(ProjectMember, (project_id, user.id)):
+        raise HTTPException(403, t("project.notMember"))
     rows = db.query(Guideline).filter(Guideline.project_id == project_id).order_by(
         Guideline.version.desc()).all()
     if not rows:
@@ -343,7 +348,7 @@ def set_annotators(project_id: int, body: MembersIn, admin: User = Depends(requi
     db.query(ProjectMember).filter(ProjectMember.project_id == project_id).delete()
     for user_id in body.user_ids:
         user = db.get(User, user_id)
-        if user and user.role in ("annotator", "admin"):
+        if user and user.role in ("annotator", "admin", "observer"):
             db.add(ProjectMember(project_id=project_id, user_id=user_id))
     db.commit()
     return project_payload(db, project)

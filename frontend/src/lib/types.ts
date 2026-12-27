@@ -73,6 +73,7 @@ export interface ProjectDetail {
   labels: Label[];
   guideline: { version: number; content: string; created_at: string } | null;
   annotators: { id: number; username: string; name: string }[];
+  observers: { id: number; username: string; name: string }[];
   stats: {
     items: number;
     annotated: number;

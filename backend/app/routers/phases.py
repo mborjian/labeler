@@ -94,7 +94,7 @@ def list_phases(project_id: int, user: User = Depends(current_user),
                 db: Session = Depends(get_db)):
     """Return the phases of a project with progress."""
     phases = db.query(Phase).filter(Phase.project_id == project_id).order_by(Phase.idx, Phase.id).all()
-    if user.role not in ("admin", "observer") and not db.get(ProjectMember, (project_id, user.id)):
+    if user.role != "admin" and not db.get(ProjectMember, (project_id, user.id)):
         raise HTTPException(403, t("project.notMember"))
     return [phase_with_advice(db, phase) for phase in phases]
 
@@ -169,7 +169,10 @@ def get_phase(phase_id: int, user: User = Depends(current_user), db: Session = D
     phase = db.get(Phase, phase_id)
     if not phase:
         raise HTTPException(404, t("phase.notFound"))
-    if user.role not in ("admin", "observer") and not any(row.user_id == user.id for row in phase.annotators):
+    if user.role == "observer":
+        if not db.get(ProjectMember, (phase.project_id, user.id)):
+            raise HTTPException(403, t("project.notMember"))
+    elif user.role != "admin" and not any(row.user_id == user.id for row in phase.annotators):
         raise HTTPException(403, t("phase.notYours"))
     return phase_with_advice(db, phase)
 

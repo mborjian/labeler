@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Brand } from "@/components/Shell";
+import { Markdown } from "@/components/Markdown";
 import { Badge, Button, Card, Notice, Progress, Spinner, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -293,7 +294,7 @@ export default function LabelingPage() {
               <p className="text-sm font-black">{t("session.guidelineTitle", { n: n(guide.version) })}</p>
               <Button size="sm" variant="ghost" onClick={() => setGuide(null)}>{t("common.close")}</Button>
             </div>
-            <p className="whitespace-pre-wrap text-xs leading-7 text-slate-600">{guide.content}</p>
+            <Markdown content={guide.content} />
           </Card>
         </div>
       ) : null}

@@ -91,11 +91,18 @@ def project_payload(db: Session, project: Project, with_stats: bool = True) -> d
     payload["guideline"] = {"version": latest.version, "content": latest.content,
                             "created_at": latest.created_at.isoformat()} if latest else None
     members = []
+    observers = []
     for row in project.members:
         user = db.get(User, row.user_id)
-        if user:
-            members.append({"id": user.id, "username": user.username, "name": user.name})
+        if not user:
+            continue
+        entry = {"id": user.id, "username": user.username, "name": user.name}
+        if user.role == "observer":
+            observers.append(entry)
+        else:
+            members.append(entry)
     payload["annotators"] = members
+    payload["observers"] = observers
     if not with_stats:
         return payload
 

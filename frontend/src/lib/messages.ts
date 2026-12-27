@@ -221,7 +221,7 @@ export const en = {
   "tabs.phases": "Phases",
   "tabs.labels": "Labels",
   "tabs.guideline": "Guideline",
-  "tabs.team": "Annotators",
+  "tabs.team": "Members",
   "tabs.export": "Export",
 
   "project.statItems": "Items",
@@ -345,7 +345,10 @@ export const en = {
   "team.username": "Username",
   "team.password": "Password",
   "team.create": "Create account",
-  "team.observerNote": "Observers see every project and are not project members.",
+  "team.observersTitle": "Observers",
+  "team.observersHint": "Observers can view the project and every guideline version.",
+  "team.noObservers": "No observer yet.",
+  "team.observerNote": "Observers only see projects you add them to.",
 
   "export.conditionsTitle": "Export rules",
   "export.conditionsHint": "The file is built after these options are applied.",
@@ -605,7 +608,7 @@ export const fa: Record<MessageKey, string> = {
   "tabs.phases": "فازها",
   "tabs.labels": "برچسب‌ها",
   "tabs.guideline": "راهنما",
-  "tabs.team": "برچسب‌زنان",
+  "tabs.team": "اعضا",
   "tabs.export": "خروجی",
 
   "project.statItems": "کل داده",
@@ -728,7 +731,10 @@ export const fa: Record<MessageKey, string> = {
   "team.username": "نام کاربری",
   "team.password": "گذرواژه",
   "team.create": "ساخت حساب",
-  "team.observerNote": "ناظر همهٔ پروژه‌ها را می‌بیند و عضو پروژه حساب نمی‌شود.",
+  "team.observersTitle": "ناظران",
+  "team.observersHint": "ناظر می‌تواند پروژه و همهٔ نسخه‌های راهنما را ببیند.",
+  "team.noObservers": "هنوز ناظری اضافه نشده است.",
+  "team.observerNote": "ناظر فقط پروژه‌هایی را می‌بیند که به آن‌ها اضافه شود.",
 
   "export.conditionsTitle": "شرایط خروجی",
   "export.conditionsHint": "داده پس از اعمال این گزینه‌ها ساخته می‌شود.",

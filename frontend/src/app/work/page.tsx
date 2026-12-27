@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Markdown } from "@/components/Markdown";
 import { Shell } from "@/components/Shell";
 import { Badge, Button, Card, Empty, Notice, Progress, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -51,7 +52,7 @@ export default function WorkPage() {
               {t("common.close")}
             </Button>
           </div>
-          <p className="whitespace-pre-wrap text-xs leading-7 text-slate-600">{guide.content}</p>
+          <Markdown content={guide.content} />
         </Card>
       ) : null}
 

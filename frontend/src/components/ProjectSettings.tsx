@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { Markdown } from "@/components/Markdown";
 import { Badge, Button, Card, Field, Input, Notice, Progress, SectionTitle, Select, Textarea } from "@/components/ui";
 import { api, downloadFile } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -206,12 +207,17 @@ export function GuidelineTab({
           }
         />
         {message ? <Notice tone="green">{message}</Notice> : null}
-        <Textarea
-          value={content}
-          readOnly={readOnly}
-          onChange={(event) => setContent(event.target.value)}
-          className="mt-4 min-h-72"
-        />
+        {readOnly ? (
+          <div className="mt-4 rounded-2xl border border-slate-100 bg-white/70 p-4">
+            <Markdown content={content} />
+          </div>
+        ) : (
+          <Textarea
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            className="mt-4 min-h-72"
+          />
+        )}
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-[11px] text-slate-400">{t("guideline.note")}</p>
           {readOnly ? null : (
@@ -230,7 +236,9 @@ export function GuidelineTab({
               <summary className="cursor-pointer text-xs font-bold text-slate-600">
                 {t("guideline.versionLine", { version: n(row.version), date: date(row.created_at) })}
               </summary>
-              <p className="mt-2 whitespace-pre-wrap text-[11px] leading-6 text-slate-500">{row.content}</p>
+              <div className="mt-2">
+                <Markdown content={row.content} />
+              </div>
             </details>
           ))}
           {history.length === 0 ? <p className="text-xs text-slate-400">{t("guideline.historyEmpty")}</p> : null}
@@ -252,12 +260,14 @@ export function TeamTab({
   const { t } = useI18n();
   const [users, setUsers] = useState<User[]>([]);
   const [selected, setSelected] = useState<number[]>(project.annotators.map((row) => row.id));
+  const [selectedObservers, setSelectedObservers] = useState<number[]>(project.observers.map((row) => row.id));
   const [form, setForm] = useState({ username: "", name: "", password: "" });
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     setSelected(project.annotators.map((row) => row.id));
-  }, [project.annotators]);
+    setSelectedObservers(project.observers.map((row) => row.id));
+  }, [project.annotators, project.observers]);
 
   useEffect(() => {
     if (readOnly) {
@@ -273,7 +283,7 @@ export function TeamTab({
     try {
       await api(`/api/projects/${project.id}/annotators`, {
         method: "PUT",
-        body: JSON.stringify({ user_ids: selected }),
+        body: JSON.stringify({ user_ids: [...selected, ...selectedObservers] }),
       });
       await reload();
       setMessage(t("team.saved"));
@@ -295,6 +305,7 @@ export function TeamTab({
   }
 
   const members = users.filter((user) => user.role !== "observer");
+  const observers = users.filter((user) => user.role === "observer");
 
   if (readOnly) {
     return (
@@ -305,6 +316,24 @@ export function TeamTab({
         ) : (
           <div className="mt-4 space-y-2">
             {project.annotators.map((person) => (
+              <div
+                key={person.id}
+                className="flex items-center justify-between rounded-2xl border border-slate-100 px-4 py-3 text-sm"
+              >
+                <span className="font-bold text-slate-700">{person.name}</span>
+                <span className="text-[11px] text-slate-400" dir="ltr">
+                  @{person.username}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <SectionTitle title={t("team.observersTitle")} hint={t("team.observersHint")} />
+        {project.observers.length === 0 ? (
+          <p className="text-xs text-slate-400">{t("team.noObservers")}</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {project.observers.map((person) => (
               <div
                 key={person.id}
                 className="flex items-center justify-between rounded-2xl border border-slate-100 px-4 py-3 text-sm"
@@ -351,6 +380,38 @@ export function TeamTab({
             );
           })}
           {members.length === 0 ? <p className="text-xs text-slate-400">{t("team.noAnnotators")}</p> : null}
+        </div>
+        <div className="mt-6 border-t border-slate-100 pt-4">
+          <p className="text-sm font-black text-slate-800">{t("team.observersTitle")}</p>
+          <p className="mt-1 text-[11px] text-slate-400">{t("team.observersHint")}</p>
+          <div className="mt-3 space-y-2">
+            {observers.map((user) => {
+              const active = selectedObservers.includes(user.id);
+              return (
+                <button
+                  key={user.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedObservers((rows) =>
+                      active ? rows.filter((id) => id !== user.id) : [...rows, user.id],
+                    )
+                  }
+                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition ${
+                    active ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-100 text-slate-600"
+                  }`}
+                >
+                  <span className="font-bold">{user.name}</span>
+                  <span className="flex items-center gap-3 text-[11px]">
+                    <span dir="ltr">@{user.username}</span>
+                    <span className={`grid size-5 place-items-center rounded-full text-white ${active ? "bg-brand-600" : "bg-slate-200"}`}>
+                      ✓
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {observers.length === 0 ? <p className="text-xs text-slate-400">{t("team.noObservers")}</p> : null}
+          </div>
         </div>
         <p className="mt-3 text-[11px] leading-6 text-slate-400">{t("team.observerNote")}</p>
         <Button className="mt-4" onClick={() => void save()}>

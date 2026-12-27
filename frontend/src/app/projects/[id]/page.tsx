@@ -162,6 +162,13 @@ export default function ProjectPage() {
                   ))}
                 </div>
               )}
+              {project.observers.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {project.observers.map((person) => (
+                    <Badge key={person.id} tone="teal">{t("role.observer")}: {person.name}</Badge>
+                  ))}
+                </div>
+              ) : null}
             </Card>
 
             <Card>
