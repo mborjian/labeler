@@ -292,6 +292,17 @@ export function TeamTab({
     }
   }
 
+  async function changePassword(user: User) {
+    const password = window.prompt(t("users.resetPrompt", { username: user.username }));
+    if (!password) return;
+    try {
+      await api(`/api/users/${user.id}`, { method: "PATCH", body: JSON.stringify({ password }) });
+      setMessage(t("users.resetDone", { username: user.username }));
+    } catch (problem) {
+      setMessage(problem instanceof Error ? problem.message : t("users.resetFailed"));
+    }
+  }
+
   async function createUser() {
     try {
       await api("/api/users", { method: "POST", body: JSON.stringify(form) });
@@ -359,24 +370,31 @@ export function TeamTab({
           {members.map((user) => {
             const active = selected.includes(user.id);
             return (
-              <button
+              <div
                 key={user.id}
-                type="button"
-                onClick={() =>
-                  setSelected((rows) => (active ? rows.filter((id) => id !== user.id) : [...rows, user.id]))
-                }
-                className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm transition ${
                   active ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-100 text-slate-600"
                 }`}
               >
-                <span className="font-bold">{user.name}</span>
-                <span className="flex items-center gap-3 text-[11px]">
-                  <span dir="ltr">@{user.username}</span>
-                  <span className={`grid size-5 place-items-center rounded-full text-white ${active ? "bg-brand-600" : "bg-slate-200"}`}>
-                    ✓
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelected((rows) => (active ? rows.filter((id) => id !== user.id) : [...rows, user.id]))
+                  }
+                  className="flex flex-1 items-center justify-between gap-3 text-start"
+                >
+                  <span className="font-bold">{user.name}</span>
+                  <span className="flex items-center gap-3 text-[11px]">
+                    <span dir="ltr">@{user.username}</span>
+                    <span className={`grid size-5 place-items-center rounded-full text-white ${active ? "bg-brand-600" : "bg-slate-200"}`}>
+                      ✓
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+                <Button size="sm" variant="ghost" onClick={() => void changePassword(user)}>
+                  {t("users.passwordButton")}
+                </Button>
+              </div>
             );
           })}
           {members.length === 0 ? <p className="text-xs text-slate-400">{t("team.noAnnotators")}</p> : null}
@@ -388,26 +406,33 @@ export function TeamTab({
             {observers.map((user) => {
               const active = selectedObservers.includes(user.id);
               return (
-                <button
+                <div
                   key={user.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedObservers((rows) =>
-                      active ? rows.filter((id) => id !== user.id) : [...rows, user.id],
-                    )
-                  }
-                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm transition ${
                     active ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-100 text-slate-600"
                   }`}
                 >
-                  <span className="font-bold">{user.name}</span>
-                  <span className="flex items-center gap-3 text-[11px]">
-                    <span dir="ltr">@{user.username}</span>
-                    <span className={`grid size-5 place-items-center rounded-full text-white ${active ? "bg-brand-600" : "bg-slate-200"}`}>
-                      ✓
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedObservers((rows) =>
+                        active ? rows.filter((id) => id !== user.id) : [...rows, user.id],
+                      )
+                    }
+                    className="flex flex-1 items-center justify-between gap-3 text-start"
+                  >
+                    <span className="font-bold">{user.name}</span>
+                    <span className="flex items-center gap-3 text-[11px]">
+                      <span dir="ltr">@{user.username}</span>
+                      <span className={`grid size-5 place-items-center rounded-full text-white ${active ? "bg-brand-600" : "bg-slate-200"}`}>
+                        ✓
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  <Button size="sm" variant="ghost" onClick={() => void changePassword(user)}>
+                    {t("users.passwordButton")}
+                  </Button>
+                </div>
               );
             })}
             {observers.length === 0 ? <p className="text-xs text-slate-400">{t("team.noObservers")}</p> : null}
