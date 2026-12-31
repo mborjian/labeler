@@ -65,7 +65,7 @@ export default function LabelingPage() {
             assignment_id: data.assignment_id,
             label_id: label.id,
             note,
-            duration_ms: Date.now() - startedAt.current,
+            duration_ms: data.phase_mode === "review" ? 0 : Date.now() - startedAt.current,
           }),
         });
         setLastAssignment(data.assignment_id);
@@ -223,6 +223,37 @@ export default function LabelingPage() {
             ) : null}
             {data?.item?.lead ? (
               <p className="mt-4 rounded-2xl bg-slate-50 p-3 text-xs leading-7 text-slate-500">{data.item.lead}</p>
+            ) : null}
+
+            {data?.phase_mode === "review" && data.review ? (
+              <div className="mt-5">
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {data.review.votes.map((vote) => (
+                    <div key={vote.user_id} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                      <span className="block text-[11px] text-slate-400">{vote.name}</span>
+                      <span className={`mt-1 block text-sm ${vote.label ? "font-black text-slate-800" : "font-normal text-slate-400"}`}>
+                        {vote.label || t("review.empty")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className={`mt-2.5 grid gap-2.5 ${data.review.suggestion ? "sm:grid-cols-2" : ""}`}>
+                  {data.review.suggestion ? (
+                    <div className="rounded-2xl border border-brand-100 bg-brand-50 p-3">
+                      <span className="block text-[11px] text-slate-500">{t("review.suggestion")}</span>
+                      <span className="mt-1 block text-sm font-black text-slate-800">
+                        {data.review.suggestion}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-3">
+                    <span className="block text-[11px] text-slate-500">{t("review.final")}</span>
+                    <span className={`mt-1 block text-sm ${data.review.final ? "font-black text-slate-800" : "text-slate-400"}`}>
+                      {data.review.final || t("review.empty")}
+                    </span>
+                  </div>
+                </div>
+              </div>
             ) : null}
 
             <div className="mt-6 grid gap-2.5 sm:grid-cols-2">

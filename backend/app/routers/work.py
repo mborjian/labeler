@@ -1,5 +1,6 @@
 """The annotator queue: next item, submit and undo."""
 
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,9 +11,9 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..i18n import t
 from ..models import (Annotation, Assignment, Item, Label, Phase,
-                      PhaseAnnotator, Project, ProjectMember, User)
+                      PhaseAnnotator, Project, ProjectMember, ReviewItem, User)
 from ..security import current_user
-from ..stats import phase_label
+from ..stats import majority_vote, phase_label
 
 router = APIRouter(prefix="/api", tags=["work"])
 
@@ -65,6 +66,7 @@ def next_assignment(phase_id: int, user: User = Depends(current_user),
     progress = progress_of(db, phase_id, user.id)
     base = {"phase_id": phase.id, "phase_idx": phase.idx,
             "phase_label": phase_label(db, phase), "phase_status": phase.status,
+            "phase_mode": phase.mode,
             "project_id": project.id, "project_name": project.name, "progress": progress,
             "labels": [{"id": label.id, "name": label.name, "color": label.color,
                         "shortcut": label.shortcut, "description": label.description}
@@ -80,9 +82,32 @@ def next_assignment(phase_id: int, user: User = Depends(current_user),
     item = db.get(Item, assignment.item_id)
     item_payload = {"id": item.id, "text": item.text, "lead": "" if project.blind_mode else item.lead,
                     "source": "" if project.blind_mode else item.source,
-                    "date": "" if project.blind_mode else item.published_at,
+                    "date": "" if project.blind_mode or phase.mode == "review" else item.published_at,
                     "url": "" if project.blind_mode else item.url}
-    return {**base, "done": False, "assignment_id": assignment.id, "item": item_payload}
+    payload = {**base, "done": False, "assignment_id": assignment.id, "item": item_payload}
+    if phase.mode == "review":
+        review = db.query(ReviewItem).filter(
+            ReviewItem.phase_id == phase.id, ReviewItem.item_id == item.id).first()
+        votes: dict[str, int | None] = {}
+        if review:
+            try:
+                votes = json.loads(review.votes or "{}")
+            except ValueError:
+                votes = {}
+        vote_rows = []
+        for key in sorted(votes, key=lambda value: int(value)):
+            user = db.get(User, int(key))
+            label_id = votes[key]
+            label = db.get(Label, label_id) if label_id else None
+            vote_rows.append({"user_id": int(key), "name": (user.name or user.username) if user else key,
+                              "label_id": label_id, "label": label.name if label else ""})
+        suggested = db.get(Label, review.suggested_label_id) if review and review.suggested_label_id else None
+        final_id = majority_vote(votes)
+        final_label = db.get(Label, final_id) if final_id else None
+        payload["review"] = {"votes": vote_rows,
+                             "suggestion": suggested.name if suggested else None,
+                             "final": final_label.name if final_label else None}
+    return payload
 
 
 @router.post("/annotations")
@@ -102,15 +127,15 @@ def submit_annotation(body: AnnotationIn, user: User = Depends(current_user),
     existing = db.query(Annotation).filter(
         Annotation.phase_id == phase.id, Annotation.item_id == assignment.item_id,
         Annotation.user_id == user.id).first()
+    duration = 0 if phase.mode == "review" else max(0, body.duration_ms)
     if existing:
         existing.label_id = label.id
         existing.note = body.note[:500]
-        existing.duration_ms = body.duration_ms
+        existing.duration_ms = duration
     else:
         db.add(Annotation(project_id=project.id, phase_id=phase.id, item_id=assignment.item_id,
                           user_id=user.id, label_id=label.id, note=body.note[:500],
-                          guideline_version=phase.guideline_version,
-                          duration_ms=max(0, body.duration_ms)))
+                          guideline_version=phase.guideline_version, duration_ms=duration))
     assignment.status = "done"
     assignment.done_at = datetime.now(timezone.utc)
     db.commit()

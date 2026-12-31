@@ -3,8 +3,24 @@
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from .i18n import t
 from .kappa import interpret
 from .models import Annotation, Assignment, Guideline, Item, Phase, Project, User
+
+
+def majority_vote(votes: dict[str, int | None]) -> int | None:
+    """Return the single vote, or the strict majority label id, or None on a tie."""
+    values = [value for value in votes.values() if value is not None]
+    if not values:
+        return None
+    if len(values) == 1:
+        return values[0]
+    counts: dict[int, int] = {}
+    for value in values:
+        counts[value] = counts.get(value, 0) + 1
+    best = max(counts, key=counts.get)
+    leaders = [value for value, count in counts.items() if count == counts[best]]
+    return best if len(leaders) == 1 and counts[best] >= 2 else None
 
 
 def item_total(db: Session, project_id: int) -> int:
@@ -19,7 +35,12 @@ def annotated_total(db: Session, project_id: int) -> int:
 
 
 def phase_label(db: Session, phase: Phase) -> str:
-    """Return the phase number, or parent.5, parent.6 for half phases."""
+    """Return the phase number, review number, or parent.5/parent.6 for half phases."""
+    if phase.mode == "review":
+        rows = db.query(Phase.id).filter(
+            Phase.project_id == phase.project_id, Phase.mode == "review").order_by(Phase.id).all()
+        position = next((index for index, row in enumerate(rows, start=1) if row[0] == phase.id), 1)
+        return t("phase.reviewLabel", n=position)
     if not phase.parent_phase_id:
         return str(phase.idx)
     parent = db.get(Phase, phase.parent_phase_id)

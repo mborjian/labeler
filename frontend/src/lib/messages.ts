@@ -86,6 +86,7 @@ export const en = {
 
   "mode.overlap": "Overlapping",
   "mode.single": "Single annotator",
+  "mode.review": "Review",
   "mode.singleShort": "Single",
 
   "phase.label": "Phase {n}",
@@ -135,6 +136,7 @@ export const en = {
   "work.remaining": "{n} left",
   "work.review": "Review labels",
   "work.start": "Start labeling",
+  "work.startReview": "Start review",
 
   "session.nextFailed": "The next item did not load.",
   "session.saveFailed": "The label was not saved.",
@@ -162,6 +164,9 @@ export const en = {
   "session.hintKeys": "Press 1 to 9 to label quickly.",
   "session.hintMore": "N note · Backspace undo",
   "session.guidelineTitle": "Labeling guideline — version {n}",
+  "review.suggestion": "AI suggestion",
+  "review.final": "Final label",
+  "review.empty": "—",
 
   "project.newTitle": "New project",
   "project.nameRequired": "Enter a project name.",
@@ -287,6 +292,7 @@ export const en = {
   "phases.modeLabel": "Phase mode",
   "phases.overlapHint": "Everyone labels every item",
   "phases.singleHint": "One annotator per item",
+  "phases.reviewHint": "Random items from labeled data",
   "phases.shareLabel": "Share of data in this phase",
   "phases.shareHint": "Of all project items",
   "phases.annotatorsLabel": "Annotators",
@@ -473,6 +479,7 @@ export const fa: Record<MessageKey, string> = {
 
   "mode.overlap": "هم‌پوشان",
   "mode.single": "تک‌برچسب‌زن",
+  "mode.review": "بازبینی",
   "mode.singleShort": "تک‌نفره",
 
   "phase.label": "فاز {n}",
@@ -522,6 +529,7 @@ export const fa: Record<MessageKey, string> = {
   "work.remaining": "{n} باقی‌مانده",
   "work.review": "مرور داوری‌ها",
   "work.start": "شروع برچسب‌زنی",
+  "work.startReview": "شروع بازبینی",
 
   "session.nextFailed": "آیتم بعدی نیامد.",
   "session.saveFailed": "ثبت برچسب انجام نشد.",
@@ -549,6 +557,9 @@ export const fa: Record<MessageKey, string> = {
   "session.hintKeys": "با کلیدهای ۱ تا ۹ سریع برچسب بزنید.",
   "session.hintMore": "N یادداشت · Backspace برگشت",
   "session.guidelineTitle": "راهنمای برچسب‌زنی — نسخهٔ {n}",
+  "review.suggestion": "پیشنهاد AI",
+  "review.final": "برچسب نهایی",
+  "review.empty": "—",
 
   "project.newTitle": "پروژهٔ تازه",
   "project.nameRequired": "نام پروژه را بنویسید.",
@@ -673,6 +684,7 @@ export const fa: Record<MessageKey, string> = {
   "phases.modeLabel": "حالت فاز",
   "phases.overlapHint": "همه، همه را می‌زنند",
   "phases.singleHint": "هر آیتم یک نفر",
+  "phases.reviewHint": "آیتم‌های برچسب‌خورده به‌صورت تصادفی",
   "phases.shareLabel": "درصد دادهٔ این فاز",
   "phases.shareHint": "نسبت به کل آیتم‌های پروژه",
   "phases.annotatorsLabel": "برچسب‌زنندگان",

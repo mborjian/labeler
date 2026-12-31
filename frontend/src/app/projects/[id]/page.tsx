@@ -181,8 +181,8 @@ export default function ProjectPage() {
                     <div key={phase.id} className="flex items-center justify-between rounded-2xl border border-slate-100 px-3 py-2">
                       <span className="flex items-center gap-2 text-xs font-bold text-slate-700">
                         {t("phase.label", { n: n(phase.label) })}
-                        <Badge tone={phase.mode === "overlap" ? "amber" : "brand"}>
-                          {phase.mode === "overlap" ? t("mode.overlap") : t("mode.singleShort")}
+                        <Badge tone={phase.mode === "overlap" ? "amber" : phase.mode === "review" ? "teal" : "brand"}>
+                          {phase.mode === "overlap" ? t("mode.overlap") : phase.mode === "review" ? t("mode.review") : t("mode.singleShort")}
                         </Badge>
                       </span>
                       <span className="flex items-center gap-2">
@@ -225,7 +225,7 @@ function PhasesTab({
   readOnly?: boolean;
 }) {
   const { t, n, pct, date } = useI18n();
-  const [mode, setMode] = useState<"overlap" | "single">("overlap");
+  const [mode, setMode] = useState<"overlap" | "single" | "review">("overlap");
   const [share, setShare] = useState(10);
   const [people, setPeople] = useState<number[]>([]);
   const [message, setMessage] = useState("");
@@ -500,13 +500,14 @@ function PhasesTab({
                 {[
                   { key: "overlap", title: t("mode.overlap"), hint: t("phases.overlapHint") },
                   { key: "single", title: t("mode.single"), hint: t("phases.singleHint") },
+                  { key: "review", title: t("mode.review"), hint: t("phases.reviewHint") },
                 ].map((option) => (
                   <button
                     key={option.key}
                     type="button"
                     onClick={() => {
-                      setMode(option.key as "overlap" | "single");
-                      setShare(option.key === "overlap" ? 10 : 100);
+                      setMode(option.key as "overlap" | "single" | "review");
+                      setShare(option.key === "single" ? 100 : 10);
                     }}
                     className={`rounded-2xl border px-3 py-3 text-start transition ${
                       mode === option.key ? "border-brand-300 bg-brand-50" : "border-slate-100 hover:border-slate-200"
@@ -658,8 +659,8 @@ function PhasesTab({
 function ModeBadge({ mode }: { mode: string }) {
   const { t } = useI18n();
   return (
-    <Badge tone={mode === "overlap" ? "amber" : "brand"}>
-      {mode === "overlap" ? t("mode.overlap") : t("mode.single")}
+    <Badge tone={mode === "overlap" ? "amber" : mode === "review" ? "teal" : "brand"}>
+      {mode === "overlap" ? t("mode.overlap") : mode === "review" ? t("mode.review") : t("mode.single")}
     </Badge>
   );
 }

@@ -54,8 +54,8 @@ export default function DashboardPage() {
                     <p className="text-xs text-slate-400">{row.project_name}</p>
                     <h2 className="mt-1 text-lg font-black text-slate-900">{t("phase.label", { n: n(row.phase_label) })}</h2>
                     <div className="mt-2 flex gap-2">
-                      <Badge tone={row.mode === "overlap" ? "amber" : "brand"}>
-                        {row.mode === "overlap" ? t("mode.overlap") : t("mode.single")}
+                      <Badge tone={row.mode === "overlap" ? "amber" : row.mode === "review" ? "teal" : "brand"}>
+                        {row.mode === "overlap" ? t("mode.overlap") : row.mode === "review" ? t("mode.review") : t("mode.single")}
                       </Badge>
                       {row.status === "closed" ? <Badge>{t("status.closedShort")}</Badge> : null}
                     </div>
@@ -72,7 +72,9 @@ export default function DashboardPage() {
                 </p>
                 <Link href={`/work/${row.phase_id}`} className="mt-4 block">
                   <Button className="w-full">
-                    {row.remaining ? t("dashboard.continueLabeling") : t("dashboard.reviewPhase")}
+                    {row.remaining
+                      ? row.mode === "review" ? t("work.startReview") : t("dashboard.continueLabeling")
+                      : t("dashboard.reviewPhase")}
                   </Button>
                 </Link>
               </Card>

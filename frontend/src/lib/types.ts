@@ -24,7 +24,7 @@ export interface Phase {
   label: string;
   parent_phase_id: number | null;
   condition: string;
-  mode: "overlap" | "single";
+  mode: "overlap" | "single" | "review";
   percent: number;
   status: "open" | "closed";
   kappa: number | null;
@@ -98,11 +98,25 @@ export interface WorkPhase {
   remaining: number;
 }
 
+export interface ReviewVote {
+  user_id: number;
+  name: string;
+  label_id: number | null;
+  label: string;
+}
+
+export interface ReviewPayload {
+  votes: ReviewVote[];
+  suggestion: string | null;
+  final: string | null;
+}
+
 export interface NextPayload {
   phase_id: number;
   phase_idx: number;
   phase_label: string;
   phase_status: string;
+  phase_mode: "overlap" | "single" | "review";
   project_id: number;
   project_name: string;
   progress: { total: number; done: number; remaining: number };
@@ -113,4 +127,5 @@ export interface NextPayload {
   reason?: string;
   assignment_id?: number;
   item?: { id: number; text: string; lead: string; source: string; date: string; url: string };
+  review?: ReviewPayload;
 }

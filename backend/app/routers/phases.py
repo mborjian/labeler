@@ -1,5 +1,6 @@
 """Labeling phases, item distribution and kappa calculation."""
 
+import json
 import random
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -14,7 +15,7 @@ from ..db import get_db
 from ..i18n import t
 from ..kappa import interpret, next_phase_advice, raw_agreement, select_kappa
 from ..models import (Annotation, Assignment, Guideline, Item, Phase,
-                      PhaseAnnotator, Project, ProjectMember, User)
+                      PhaseAnnotator, Project, ProjectMember, ReviewItem, User)
 from ..security import current_user, require_admin
 from ..stats import item_total, phase_payload
 
@@ -62,6 +63,18 @@ def half_phase_items(db: Session, parent: Phase, condition: str) -> list[int]:
             Annotation.phase_id == parent.id).all():
         votes[item_id].add(label_id)
     return sorted(item_id for item_id in parent_items if len(votes.get(item_id, set())) > 1)
+
+
+def latest_votes(db: Session, project_id: int, item_id: int, exclude_phase_ids: list[int]) -> dict[str, int]:
+    """Return the latest non-review label id of each annotator for one item."""
+    query = db.query(Annotation.user_id, Annotation.label_id).filter(
+        Annotation.project_id == project_id, Annotation.item_id == item_id)
+    if exclude_phase_ids:
+        query = query.filter(Annotation.phase_id.notin_(exclude_phase_ids))
+    votes: dict[str, int] = {}
+    for user_id, label_id in query.order_by(Annotation.created_at, Annotation.id).all():
+        votes[str(user_id)] = label_id
+    return votes
 
 
 def latest_guideline_version(db: Session, project_id: int) -> int:
@@ -132,6 +145,35 @@ def create_phase(project_id: int, body: PhaseIn, admin: User = Depends(require_a
         for user_id in annotator_ids:
             db.add(PhaseAnnotator(phase_id=phase.id, user_id=user_id))
         for item_id in items:
+            for user_id in annotator_ids:
+                db.add(Assignment(phase_id=phase.id, item_id=item_id, user_id=user_id))
+        db.commit()
+        return phase_with_advice(db, phase)
+    if body.mode == "review":
+        if not annotator_ids:
+            raise HTTPException(400, t("phase.annotatorsRequired", count=1))
+        review_ids = [row[0] for row in db.query(Phase.id).filter(
+            Phase.project_id == project_id, Phase.mode == "review").all()]
+        labeled_query = db.query(Annotation.item_id).filter(Annotation.project_id == project_id)
+        if review_ids:
+            labeled_query = labeled_query.filter(Annotation.phase_id.notin_(review_ids))
+        item_ids = [row[0] for row in labeled_query.distinct().all()]
+        if not item_ids:
+            raise HTTPException(400, t("phase.noLabeledItems"))
+        random.shuffle(item_ids)
+        wanted = max(1, round(len(item_ids) * max(0.0, min(body.percent, 100.0)) / 100))
+        chosen = item_ids[:wanted]
+        idx = (db.query(func.max(Phase.idx)).filter(Phase.project_id == project_id).scalar() or 0) + 1
+        phase = Phase(project_id=project_id, idx=idx, mode="review", percent=body.percent,
+                      guideline_version=latest_guideline_version(db, project_id))
+        db.add(phase)
+        db.flush()
+        for user_id in annotator_ids:
+            db.add(PhaseAnnotator(phase_id=phase.id, user_id=user_id))
+        for item_id in chosen:
+            votes = latest_votes(db, project_id, item_id, review_ids)
+            db.add(ReviewItem(phase_id=phase.id, item_id=item_id,
+                              suggested_label_id=None, votes=json.dumps(votes)))
             for user_id in annotator_ids:
                 db.add(Assignment(phase_id=phase.id, item_id=item_id, user_id=user_id))
         db.commit()
@@ -223,16 +265,23 @@ def delete_phase(phase_id: int, admin: User = Depends(require_admin),
     for child in db.query(Phase).filter(Phase.parent_phase_id == phase_id).all():
         db.query(Annotation).filter(Annotation.phase_id == child.id).delete()
         db.query(Assignment).filter(Assignment.phase_id == child.id).delete()
+        db.query(ReviewItem).filter(ReviewItem.phase_id == child.id).delete()
         db.query(PhaseAnnotator).filter(PhaseAnnotator.phase_id == child.id).delete()
         db.delete(child)
     db.query(Annotation).filter(Annotation.phase_id == phase_id).delete()
     db.query(Assignment).filter(Assignment.phase_id == phase_id).delete()
+    db.query(ReviewItem).filter(ReviewItem.phase_id == phase_id).delete()
     db.query(PhaseAnnotator).filter(PhaseAnnotator.phase_id == phase_id).delete()
     db.delete(phase)
     db.flush()
     normals = db.query(Phase).filter(Phase.project_id == project_id,
-                                     Phase.parent_phase_id.is_(None)).order_by(Phase.idx, Phase.id).all()
+                                     Phase.parent_phase_id.is_(None),
+                                     Phase.mode != "review").order_by(Phase.idx, Phase.id).all()
     for index, row in enumerate(normals, start=1):
+        row.idx = index
+    reviews = db.query(Phase).filter(Phase.project_id == project_id,
+                                     Phase.mode == "review").order_by(Phase.id).all()
+    for index, row in enumerate(reviews, start=len(normals) + 1):
         row.idx = index
     db.flush()
     parents = {row.id: row.idx for row in normals}

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..i18n import t
-from ..models import Annotation, Item, Label, Project, User
+from ..models import Annotation, Item, Label, Phase, Project, User
 from ..security import require_viewer
 from .projects import normalize_text
 
@@ -32,6 +32,8 @@ def build_rows(db: Session, project_id: int):
     labels = {label.id: label for label in db.query(Label).filter(
         Label.project_id == project_id).all()}
     usernames = {user.id: user.username for user in db.query(User).all()}
+    review_ids = {row[0] for row in db.query(Phase.id).filter(
+        Phase.project_id == project_id, Phase.mode == "review").all()}
     grouped = defaultdict(list)
     for row in db.query(Annotation).filter(Annotation.project_id == project_id).order_by(
             Annotation.id).all():
@@ -41,6 +43,9 @@ def build_rows(db: Session, project_id: int):
         votes = grouped.get(item.id, [])
         counts = Counter(vote.label_id for vote in votes)
         label_id = counts.most_common(1)[0][0] if counts else None
+        review_votes = [vote for vote in votes if vote.phase_id in review_ids]
+        if review_votes:
+            label_id = review_votes[-1].label_id
         rows.append({
             "id": item.id,
             "external_id": item.external_id,
@@ -49,7 +54,7 @@ def build_rows(db: Session, project_id: int):
             "label_id": label_id,
             "label": labels[label_id].name if label_id in labels else "",
             "annotations": len(votes),
-            "agreement": len(counts) <= 1 if votes else None,
+            "agreement": True if review_votes else (len(counts) <= 1 if votes else None),
             "source": item.source,
             "url": item.url,
             "published_at": item.published_at,

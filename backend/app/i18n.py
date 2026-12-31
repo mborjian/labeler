@@ -92,6 +92,11 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "fa": "آیتم بدون برچسب برای این فاز نمانده است.",
         "en": "No unlabeled item is left for this phase.",
     },
+    "phase.noLabeledItems": {
+        "fa": "آیتم برچسب‌خورده‌ای برای بازبینی نیست.",
+        "en": "No labeled item is available for review.",
+    },
+    "phase.reviewLabel": {"fa": "بازبینی {n}", "en": "Review {n}"},
     "assignment.notFound": {"fa": "کار اختصاص یافته پیدا نشد.", "en": "The assigned task was not found."},
     "assignment.finished": {"fa": "کار این فاز تمام شده است.", "en": "The work of this phase is finished."},
     "kappa.noData": {"fa": "بدون دادهٔ کافی", "en": "Not enough data"},

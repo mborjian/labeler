@@ -72,8 +72,8 @@ export default function WorkPage() {
                   <h2 className="mt-1 text-lg font-black text-slate-900">{t("phase.label", { n: n(row.phase_label) })}</h2>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <Badge tone={row.mode === "overlap" ? "amber" : "brand"}>
-                    {row.mode === "overlap" ? t("mode.overlap") : t("mode.single")}
+                  <Badge tone={row.mode === "overlap" ? "amber" : row.mode === "review" ? "teal" : "brand"}>
+                    {row.mode === "overlap" ? t("mode.overlap") : row.mode === "review" ? t("mode.review") : t("mode.single")}
                   </Badge>
                   {finished ? <Badge tone="green">{t("work.finished")}</Badge> : null}
                 </div>
@@ -98,7 +98,7 @@ export default function WorkPage() {
 
               <Link href={`/work/${row.phase_id}`} className="mt-4">
                 <Button className="w-full" variant={finished ? "outline" : "primary"}>
-                  {finished ? t("work.review") : t("work.start")}
+                  {finished ? t("work.review") : row.mode === "review" ? t("work.startReview") : t("work.start")}
                 </Button>
               </Link>
             </Card>
